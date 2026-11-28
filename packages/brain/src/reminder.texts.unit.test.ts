@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import * as fc from 'fast-check';
 import { ALIAS_TABLE } from './aliases.js';
 import { GSM_7_BASIC } from './encoding.js';
 import { formatWhen } from './reminder.clock.js';
@@ -8,7 +9,10 @@ import type { ReminderSlot } from './reminder.types.js';
 import { routeCommand } from './router.js';
 import { LANGUAGES } from './router.types.js';
 import type { Command, Language } from './router.types.js';
-import { splitSms } from './sms.js';
+import { joinSms, splitSms } from './sms.js';
+import { parseReminder } from './reminder.parse.js';
+import { resolveDueTime } from './reminder.resolve.js';
+import { REMINDER_PBT_OPTIONS, receiveTime } from './reminder.arbitraries.js';
 
 const SLOTS: readonly ReminderSlot[] = [1, 2, 3, 4, 5];
 const PK_OFFSET_MS = 5 * 3_600_000;
@@ -216,5 +220,74 @@ describe('REMINDER_TEXTS (Req 5.2, 9.1, 9.2, 9.3, 9.4, 9.6)', () => {
       expect(n).toBeGreaterThanOrEqual(1);
       expect(n).toBeLessThanOrEqual(5);
     });
+  });
+});
+/** Route, parse and resolve a REMIND message, then build its Reminder_Set_Text for `slot`. */
+function setTextFor(message: string, receivedAt: number, slot: ReminderSlot): { language: Language; text: string } {
+  const routed = routeCommand(message);
+  expect(routed.command, message).toBe('REMIND');
+  const parsed = parseReminder(routed.argument);
+  if (!parsed.ok) throw new Error(`${message}: ${parsed.error}`);
+  const resolved = resolveDueTime(parsed.expr, receivedAt);
+  if (!resolved.ok) throw new Error(`${message}: ${resolved.error}`);
+  const when = formatWhen(resolved.dueAt, routed.language);
+  return { language: routed.language, text: REMINDER_TEXTS[routed.language].set(slot, when) };
+}
+/** True when the text splits into 1 to 3 parts with nothing truncated. */
+function withinCap(text: string): boolean {
+  const parts = splitSms(text);
+  return parts.length >= 1 && parts.length <= 3 && joinSms(parts) === text;
+}
+const DAY_ONLY_MESSAGES: Readonly<Record<Language, readonly string[]>> = {
+  en: ['REMIND tomorrow doctor', 'REMIND tomorrow at call Ali'],
+  'roman-ur': ['yaad kal doctor', 'yaad karao parson doctor', 'yaad kal ko dawai'],
+  ur: ['یاد کل ڈاکٹر', 'یاد پرسوں کو دوا'],
+};
+describe('Day_Only Reminder_Set_Text (roman-urdu-gaps 2.8, 3.18)', () => {
+  const RECEIVED = Date.parse('2026-11-28T10:00:00Z'); // 15:00 Pakistan_Time
+  it('"yaad karao parson doctor" gives the Day_Only set text for 30 Nov 9:00', () => {
+    const { language, text } = setTextFor('yaad karao parson doctor', RECEIVED, 1);
+    // The router detects Roman Urdu, so the reply sent is the roman-ur text.
+    expect(language).toBe('roman-ur');
+    expect(text).toBe(
+      'Yaad dahani 1 lag gayi: 30 Nov 9:00 Pakistan waqt. FEHRIST se sab dekhein, MANSOOKH 1 se hatayein.',
+    );
+    // The same Due_Time in English is the example of Requirement 2.8.
+    const when = formatWhen(Date.parse('2026-11-30T04:00:00Z'), 'en');
+    expect(REMINDER_TEXTS.en.set(1, when)).toBe(
+      'Reminder 1 set for 30 Nov 9:00 Pakistan time. LIST shows all, CANCEL 1 removes it.',
+    );
+  });
+  describe.each(LANGUAGES)('Language %s', (language: Language) => {
+    it('a Day_Only Reminder_Set_Text shows 9:00 and fits 1 part for every date and slot', () => {
+      for (const [month, day] of allDates()) {
+        const when = formatWhen(pkTime(month, day, 9, 0), language);
+        expect(when.endsWith(' 9:00')).toBe(true);
+        for (const slot of SLOTS) {
+          const text = REMINDER_TEXTS[language].set(slot, when);
+          expect(splitSms(text), text).toHaveLength(1);
+        }
+      }
+    });
+  });
+  // Feature: roman-urdu-gaps, Property 10: Fixed texts stay within SMS part limits
+  // **Validates: Requirements 2.8, 3.18**
+  it('every Day_Only Reminder_Set_Text stays within the 3-part cap', () => {
+    const message = fc.constantFrom(...LANGUAGES).chain((l) => fc.constantFrom(...DAY_ONLY_MESSAGES[l]));
+    fc.assert(
+      fc.property(message, receiveTime, fc.constantFrom(...SLOTS), (msg, t, slot) => {
+        const { text } = setTextFor(msg, t, slot);
+        expect(text).toContain(' 9:00');
+        expect(withinCap(text), text).toBe(true);
+      }),
+      REMINDER_PBT_OPTIONS,
+    );
+  });
+  it('each Day_Only example message routes in its own Language', () => {
+    for (const language of LANGUAGES) {
+      for (const msg of DAY_ONLY_MESSAGES[language]) {
+        expect(setTextFor(msg, RECEIVED, 1).language, msg).toBe(language);
+      }
+    }
   });
 });

@@ -1,5 +1,6 @@
 import fc from 'fast-check';
-import { ALIAS_TABLE } from './aliases.js';
+import { ALIAS_TABLE, FILLER_TOKENS } from './aliases.js';
+import { MESSAGING_WORDS, STOP_PHRASES } from './stopAliases.js';
 import { COMMANDS } from './router.types.js';
 import type { Command } from './router.types.js';
 
@@ -16,7 +17,20 @@ const MARKERS: readonly string[] = [
 
 const ALIASES: readonly string[] = [...ALIAS_TABLE.keys()];
 
-const EXCLUDED_WORDS: ReadonlySet<string> = new Set([...MARKERS, ...ALIASES]);
+/** Every word of every Stop_Phrase ("mat", "bhejo", ..., "مت", "بھیجو"). */
+const STOP_PHRASE_WORDS: readonly string[] = STOP_PHRASES.flatMap((p) => p.split(' '));
+
+/**
+ * Filler_Tokens, Stop_Phrase words and Messaging_Words are excluded so a plain
+ * word never triggers the filler skip or the STOP phrase rule (roman-urdu-gaps 2.3, 2.11).
+ */
+const EXCLUDED_WORDS: ReadonlySet<string> = new Set([
+  ...MARKERS,
+  ...ALIASES,
+  ...FILLER_TOKENS,
+  ...STOP_PHRASE_WORDS,
+  ...MESSAGING_WORDS,
+]);
 
 /** Arbitrary text: ASCII-ish, full Unicode (incl. lone surrogates) and whitespace-only. */
 export const anyText: fc.Arbitrary<string> = fc.oneof(

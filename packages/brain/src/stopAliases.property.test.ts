@@ -1,7 +1,13 @@
 // Feature: necromancer-sms-gateway, Property 36: Stop_Keyword_Check is sound and covers plain STOP forms
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { GATEWAY_PBT_OPTIONS, anyBody, stopAliasBody } from './gateway.arbitraries.js';
+import {
+  GATEWAY_PBT_OPTIONS,
+  anyBody,
+  fillerStopBody,
+  stopAliasBody,
+  stopPhraseBody,
+} from './gateway.arbitraries.js';
 import { routeCommand } from './router.js';
 import { STOP_ALIAS_LIST, stopKeywordCheck } from './stopAliases.js';
 
@@ -15,10 +21,13 @@ const nearStopBody: fc.Arbitrary<string> = fc
   )
   .map(([lead, alias, inner, tail]) => lead + alias + inner + tail);
 
+/** roman-urdu-gaps adds filler + STOP alias and Stop_Phrase bodies (Property 8). */
 const soundnessBody: fc.Arbitrary<string> = fc.oneof(
   anyBody,
   stopAliasBody,
   nearStopBody,
+  fillerStopBody,
+  stopPhraseBody,
   fc.string({ unit: 'binary', maxLength: 50 }),
 );
 

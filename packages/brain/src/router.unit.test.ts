@@ -181,7 +181,7 @@ describe('routeCommand STOP word rule and emoji (judge fixes)', () => {
   });
 
   it.each([
-    'please stop sending me so many messages now',
+    'kindly stop sending me so many messages now',
     'bus stopped near my house',
     'dukaan kab band hoti hai',
     'darwaza band karo',
@@ -193,9 +193,20 @@ describe('routeCommand STOP word rule and emoji (judge fixes)', () => {
   });
 
   it('keeps the whole message as the STOP argument for the word rule', () => {
-    expect(routeCommand('please stop sending me messages')).toEqual({
+    expect(routeCommand('kindly stop sending me messages')).toEqual({
       command: 'STOP',
-      argument: 'please stop sending me messages',
+      argument: 'kindly stop sending me messages',
+      language: 'en',
+      argumentMissing: false,
+    });
+  });
+
+  // roman-urdu-gaps 2.1, 2.4: a leading Filler_Token before "stop" is skipped,
+  // so the body routes like "stop ..." at any length.
+  it('routes a Filler_Token + stop body like the body without the filler', () => {
+    expect(routeCommand('please stop sending me so many messages now')).toEqual({
+      command: 'STOP',
+      argument: 'sending me so many messages now',
       language: 'en',
       argumentMissing: false,
     });
@@ -213,5 +224,49 @@ describe('routeCommand STOP word rule and emoji (judge fixes)', () => {
 
   it('an emoji-only first word is skipped and the argument is the rest', () => {
     expect(routeCommand('🔍 scam You won a prize')).toMatchObject({ command: 'SCAM', argument: 'You won a prize' });
+  });
+});
+
+describe('routeCommand leading Filler_Token (roman-urdu-gaps Req 2.1, 2.3, 3.2, 3.3)', () => {
+  it('routes by the second word after one filler, with any case and trailing punctuation', () => {
+    expect(routeCommand('Please, yaad 8pm namaz')).toMatchObject({
+      command: 'REMIND',
+      argument: '8pm namaz',
+      argumentMissing: false,
+    });
+    expect(routeCommand('PLZ help')).toMatchObject({ command: 'HELP', argument: '', argumentMissing: false });
+  });
+  it.each(['mujhe', 'please!', 'zara', 'please mujhe yaad 8pm namaz'])(
+    '"%s" stays QUESTION with the whole message as argument',
+    (body) => {
+      expect(routeCommand(body)).toMatchObject({ command: 'QUESTION', argument: body, argumentMissing: false });
+    },
+  );
+  it('applies the LIST strict form to the rest after the filler', () => {
+    expect(routeCommand('mujhe list')).toMatchObject({ command: 'LIST', argument: '', argumentMissing: false });
+    expect(routeCommand('mujhe list karo')).toMatchObject({
+      command: 'QUESTION',
+      argument: 'list karo',
+      argumentMissing: false,
+    });
+  });
+});
+describe('routeCommand STOP phrase and filler STOP rules (roman-urdu-gaps Req 2.4, 2.11, 3.12, 3.13, 3.20-3.22)', () => {
+  it.each(['sms mat bhejiye', 'mat bhejo', 'Mat bhejein!', 'مت بھیجو 🙏', 'please band karo'])('%j is STOP', (body) => {
+    expect(routeCommand(body).command).toBe('STOP');
+  });
+  it.each(['please mat bhejo', 'mujhe mat bhejo', 'bhai mujhe kal tak paise mat bhejo please'])(
+    '%j stays QUESTION with the whole message as argument',
+    (body) => {
+      expect(routeCommand(body)).toMatchObject({ command: 'QUESTION', argument: body });
+    },
+  );
+  it('"mujhe yaad mat bhejo" routes by the filler rule like "yaad mat bhejo"', () => {
+    expect(routeCommand('mujhe yaad mat bhejo')).toMatchObject({
+      command: 'REMIND',
+      argument: 'mat bhejo',
+      argumentMissing: false,
+    });
+    expect(routeCommand('yaad mat bhejo')).toMatchObject({ command: 'REMIND', argument: 'mat bhejo' });
   });
 });

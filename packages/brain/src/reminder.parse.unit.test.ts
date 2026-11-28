@@ -60,7 +60,6 @@ describe('parseReminder: no-time (2.12)', () => {
   it.each([
     '13pm x',
     '20:00pm x',
-    'kal x',
     'raat 3 x',
     'in 0 hours x',
     'in 1234567 minutes x',
@@ -210,5 +209,49 @@ describe('parseReminder: Roman Urdu judge fixes', () => {
       ok: false,
       error: 'past',
     });
+  });
+});
+
+// roman-urdu-gaps: a tomorrow or day-after Day_Word with no time means 09:00.
+// _Requirements: roman-urdu-gaps 2.6, 2.7, 2.9, 2.10, 3.6, 3.8_
+describe('parseReminder: Day_Only reminders (roman-urdu-gaps)', () => {
+  const at9 = (day: 'tomorrow' | 'dayAfter') =>
+    ({ kind: 'clock', day, period: null, hour: 9, minute: 0 }) as const;
+
+  it.each([
+    ['kal x', 'tomorrow', 'x'],
+    ['kal ko doctor', 'tomorrow', 'doctor'],
+    ['KAL doctor', 'tomorrow', 'doctor'],
+    ['پرسوں ڈاکٹر', 'dayAfter', 'ڈاکٹر'],
+    ['mujhe kal doctor', 'tomorrow', 'doctor'],
+  ] as const)('`%s` is 09:00 on %s', (argument, day, text) => {
+    expect(parseReminder(argument)).toEqual({ ok: true, expr: at9(day), text });
+  });
+
+  it.each(['kal', 'kal ko'])('`%s` gives no-text', (argument) => {
+    expect(parseReminder(argument)).toEqual({ ok: false, error: 'no-text' });
+  });
+
+  it.each(['aaj doctor', 'today x', 'kal 25 doctor', 'kal shaam 25 x', 'kal in 5 minutes x'])(
+    '`%s` stays no-time',
+    (argument) => {
+      expect(parseReminder(argument)).toEqual({ ok: false, error: 'no-time' });
+    },
+  );
+
+  // Receive times on 2025-01-15 Pakistan_Time (UTC+5), as [hour, minute].
+  const PK_OFFSET_MS = 5 * 3_600_000;
+  const pkAt = (day: number, hour: number, minute: number): number =>
+    Date.UTC(2025, 0, day, hour, minute) - PK_OFFSET_MS;
+
+  it.each([
+    [0, 30],
+    [8, 59],
+    [21, 0],
+    [23, 59],
+  ])('at %i:%i PKT, tomorrow is the next day 9:00 and day-after the second-next', (hour, minute) => {
+    const receivedAt = pkAt(15, hour, minute);
+    expect(resolveDueTime(at9('tomorrow'), receivedAt)).toEqual({ ok: true, dueAt: pkAt(16, 9, 0) });
+    expect(resolveDueTime(at9('dayAfter'), receivedAt)).toEqual({ ok: true, dueAt: pkAt(17, 9, 0) });
   });
 });

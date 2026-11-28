@@ -28,11 +28,16 @@ describe('STOP_ALIAS_LIST', () => {
 describe('stopAliasAsset', () => {
   it('has the asset shape the Kotlin check reads', () => {
     expect(stopAliasAsset()).toEqual({
-      v: 2,
+      v: 3,
       aliases: ['stop', 'band', 'بند'],
       trailingPunctuation: KEYWORD_TRAILING_PUNCTUATION,
       stopMarker: STOP_MARKER,
       wordRule: { aliases: ['stop'], maxWords: 5, otherKeywords: NON_STOP_KEYWORDS },
+      fillerRule: { fillers: ['mujhe', 'mujhay', 'please', 'plz', 'zara'] },
+      phraseRule: {
+        phrases: ['mat bhejo', 'mat bhejna', 'mat bhejein', 'mat bhejiye', 'مت بھیجو'],
+        messagingWords: ['msg', 'msgs', 'sms', 'message', 'messages', 'text', 'texts', 'میسج', 'پیغام'],
+      },
     });
     expect(NON_STOP_KEYWORDS).not.toContain('stop');
     expect(NON_STOP_KEYWORDS).toContain('help');
@@ -45,15 +50,20 @@ describe('stopAliasAsset', () => {
     const b = stopAliasAsset();
     expect(a).not.toBe(b);
     expect(a.aliases).not.toBe(STOP_ALIAS_LIST);
+    expect(a.fillerRule.fillers).not.toBe(b.fillerRule.fillers);
+    expect(a.phraseRule.phrases).not.toBe(b.phraseRule.phrases);
+    expect(a.phraseRule.messagingWords).not.toBe(b.phraseRule.messagingWords);
   });
 });
 
 describe('stopKeywordCheck', () => {
-  it.each(['STOP', 'stop!', 'Band.', 'بند', '  STOP please', 'please stop', '!!! stop', 'please stop sending me messages', 'ＳＴＯＰ'])('accepts %j', (body) => {
+  // roman-urdu-gaps 2.4: a Filler_Token before a STOP alias is STOP at any length,
+  // so "please stop sending me so many messages now" moved from rejects to accepts.
+  it.each(['STOP', 'stop!', 'Band.', 'بند', '  STOP please', 'please stop', '!!! stop', 'please stop sending me messages', 'please stop sending me so many messages now', 'ＳＴＯＰ'])('accepts %j', (body) => {
     expect(stopKeywordCheck(body)).toBe(true);
   });
 
-  it.each(['STOPPED', '', 'darwaza band karo', 'please stop sending me so many messages now', 'help me stop'])('rejects %j', (body) => {
+  it.each(['STOPPED', '', 'darwaza band karo', 'kindly stop sending me so many messages now', 'help me stop'])('rejects %j', (body) => {
     expect(stopKeywordCheck(body)).toBe(false);
   });
 });

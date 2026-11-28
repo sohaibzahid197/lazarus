@@ -4,8 +4,11 @@ import { describe, expect, it } from 'vitest';
 import {
   canonicalNumber,
   dayKeyArb,
+  fillerStopBody,
   gatewayState,
   sendReport,
+  stopAliasBody,
+  stopPhraseBody,
   timeArb,
 } from './gateway.arbitraries.js';
 import { stopChanges } from './gateway.checks.js';
@@ -135,17 +138,35 @@ const listedCase: fc.Arbitrary<ListedCase> = canonicalNumber.chain((number) =>
 // ---------------------------------------------------------------------------
 
 type Event =
-  | { readonly kind: 'stop'; readonly gapMs: number; readonly paused: boolean; readonly dropRemoval: boolean }
+  | {
+      readonly kind: 'stop';
+      readonly body: string;
+      readonly gapMs: number;
+      readonly paused: boolean;
+      readonly dropRemoval: boolean;
+    }
   | { readonly kind: 'start'; readonly gapMs: number }
   | { readonly kind: 'reload'; readonly gapMs: number }
   | { readonly kind: 'deliver'; readonly gapMs: number; readonly pick: number; readonly reportSeed: number };
 
 const gap = fc.integer({ min: 0, max: 10 * MINUTE });
 
+/** STOP bodies: plain, any STOP alias, and roman-urdu-gaps filler + alias and Stop_Phrase forms. */
+const stopBody: fc.Arbitrary<string> = fc
+  .oneof(
+    fc.constant('STOP'),
+    fc.constant('mujhe msg mat bhejo'),
+    stopAliasBody,
+    fillerStopBody,
+    stopPhraseBody,
+  )
+  .filter((b) => routeCommand(b).command === 'STOP');
+
 const eventArb: fc.Arbitrary<Event> = fc.oneof(
   {
     arbitrary: fc.record({
       kind: fc.constant('stop' as const),
+      body: stopBody,
       gapMs: gap,
       paused: fc.boolean(),
       dropRemoval: fc.boolean(),
@@ -279,8 +300,11 @@ describe('Property 25: STOP always wins for reminders', () => {
         for (const ev of sq.events) {
           now += ev.gapMs;
           if (ev.kind === 'stop') {
-            const changes = inboundChanges('STOP', sq.number, state, now, ev.paused, sq.today);
+            expect(routeCommand(ev.body).command).toBe('STOP');
+            const changes = inboundChanges(ev.body, sq.number, state, now, ev.paused, sq.today);
             expect(changes).toContainEqual({ type: 'stop-add', number: sq.number });
+            expect(changes).toContainEqual({ type: 'reminder-remove-all', number: sq.number });
+            expect(changes.some((c) => c.type === 'reminder-add')).toBe(false);
             state = applyChanges(
               state,
               changes.filter((c) => !(ev.dropRemoval && c.type === 'reminder-remove-all')),

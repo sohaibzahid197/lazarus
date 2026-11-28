@@ -1,0 +1,426 @@
+[
+  {
+    "body": "yaad dilao kal subah 9 dawai",
+    "stop": false
+  },
+  {
+    "body": "yaad 10 minute baad chai",
+    "stop": false
+  },
+  {
+    "body": "yaad dilao shaam 6 baje dukaan",
+    "stop": false
+  },
+  {
+    "body": "band karo",
+    "stop": true
+  },
+  {
+    "body": "dukaan kab band hoti hai",
+    "stop": false
+  },
+  {
+    "body": "dhoka aap ka inaam nikla hai pin bhejein",
+    "stop": false
+  },
+  {
+    "body": "madad chahiye",
+    "stop": false
+  },
+  {
+    "body": "mujhe yaad dilana 8pm namaz",
+    "stop": false
+  },
+  {
+    "body": "yaad karao parson doctor",
+    "stop": false
+  },
+  {
+    "body": "mujhe msg mat bhejo",
+    "stop": true
+  },
+  {
+    "body": "mujhe madad chahiye",
+    "stop": false
+  },
+  {
+    "body": "zara band karo",
+    "stop": true
+  },
+  {
+    "body": "please band karo",
+    "stop": true
+  },
+  {
+    "body": "yaad kal ko doctor",
+    "stop": false
+  },
+  {
+    "body": "Mat bhejein!",
+    "stop": true
+  },
+  {
+    "body": "مت بھیجو 🙏",
+    "stop": true
+  },
+  {
+    "body": "yaad kal",
+    "stop": false
+  },
+  {
+    "body": "yaad kal 25 doctor",
+    "stop": false
+  },
+  {
+    "body": "mujhe yaad msg mat bhejo",
+    "stop": true
+  },
+  {
+    "body": "yaad kal in 5 minutes x",
+    "stop": false
+  },
+  {
+    "body": "mujhe bukhar hai kya karun",
+    "stop": false
+  },
+  {
+    "body": "please tell me the weather",
+    "stop": false
+  },
+  {
+    "body": "mujhe",
+    "stop": false
+  },
+  {
+    "body": "please!",
+    "stop": false
+  },
+  {
+    "body": "zara",
+    "stop": false
+  },
+  {
+    "body": "please mujhe yaad 8pm namaz",
+    "stop": false
+  },
+  {
+    "body": "Please, yaad 8pm namaz",
+    "stop": false
+  },
+  {
+    "body": "PLZ help",
+    "stop": false
+  },
+  {
+    "body": "mujhe list",
+    "stop": false
+  },
+  {
+    "body": "mujhe list karo",
+    "stop": false
+  },
+  {
+    "body": "yaad aaj doctor",
+    "stop": false
+  },
+  {
+    "body": "yaad karao doctor",
+    "stop": false
+  },
+  {
+    "body": "yaad kal 9 baje dawai",
+    "stop": false
+  },
+  {
+    "body": "yaad kal shaam doctor",
+    "stop": false
+  },
+  {
+    "body": "bhai mujhe kal tak paise mat bhejo please",
+    "stop": false
+  },
+  {
+    "body": "bhejo mat",
+    "stop": false
+  },
+  {
+    "body": "matbhejo",
+    "stop": false
+  },
+  {
+    "body": "yaad mat bhejo",
+    "stop": false
+  },
+  {
+    "body": "mujhe yaad mat bhejo",
+    "stop": false
+  },
+  {
+    "body": "paise mat bhejo?",
+    "stop": false
+  },
+  {
+    "body": "pin mat bhejo",
+    "stop": false
+  },
+  {
+    "body": "please mat bhejo",
+    "stop": false
+  },
+  {
+    "body": "mujhe mat bhejo",
+    "stop": false
+  },
+  {
+    "body": "sms mat bhejiye",
+    "stop": true
+  },
+  {
+    "body": "mat bhejo",
+    "stop": true
+  },
+  {
+    "body": "text mat bhejna",
+    "stop": true
+  },
+  {
+    "body": "SMS MAT BHEJEIN",
+    "stop": true
+  },
+  {
+    "body": "messages mat bhejiye please",
+    "stop": true
+  },
+  {
+    "body": "mat bhejo msg",
+    "stop": true
+  },
+  {
+    "body": "msg bhejo mat",
+    "stop": false
+  },
+  {
+    "body": "help msg mat bhejo",
+    "stop": false
+  },
+  {
+    "body": "scam mat bhejo",
+    "stop": false
+  },
+  {
+    "body": "mat bhejo mujhe aur sms bhai",
+    "stop": false
+  },
+  {
+    "body": "STOP",
+    "stop": true
+  },
+  {
+    "body": "stop!",
+    "stop": true
+  },
+  {
+    "body": "Band.",
+    "stop": true
+  },
+  {
+    "body": "بند",
+    "stop": true
+  },
+  {
+    "body": "  STOP please",
+    "stop": true
+  },
+  {
+    "body": "please stop",
+    "stop": true
+  },
+  {
+    "body": "!!! stop",
+    "stop": true
+  },
+  {
+    "body": "please stop sending me messages",
+    "stop": true
+  },
+  {
+    "body": "ＳＴＯＰ",
+    "stop": true
+  },
+  {
+    "body": "Stop 🙏",
+    "stop": true
+  },
+  {
+    "body": "🛑 stop",
+    "stop": true
+  },
+  {
+    "body": "STOPPED",
+    "stop": false
+  },
+  {
+    "body": "",
+    "stop": false
+  },
+  {
+    "body": "darwaza band karo",
+    "stop": false
+  },
+  {
+    "body": "please stop sending me so many messages now",
+    "stop": true
+  },
+  {
+    "body": "help me stop",
+    "stop": false
+  },
+  {
+    "body": "bus stopped",
+    "stop": false
+  },
+  {
+    "body": "ｍａｔ ｂｈｅｊｏ",
+    "stop": true
+  },
+  {
+    "body": "ｓｍｓ mat bhejo",
+    "stop": true
+  },
+  {
+    "body": "ｚａｒａ band karo",
+    "stop": true
+  },
+  {
+    "body": "ＭＡＴ ＢＨＥＪＩＹＥ!",
+    "stop": true
+  },
+  {
+    "body": "mat bhejo 🙏",
+    "stop": true
+  },
+  {
+    "body": "🙏 mat bhejo",
+    "stop": true
+  },
+  {
+    "body": "msg mat bhejo🙏",
+    "stop": true
+  },
+  {
+    "body": "📵 sms mat bhejo",
+    "stop": true
+  },
+  {
+    "body": "zara🙏 band karo",
+    "stop": false
+  },
+  {
+    "body": "zara band🙏 karo",
+    "stop": false
+  },
+  {
+    "body": "🙏",
+    "stop": false
+  },
+  {
+    "body": "mat‍ bhejo",
+    "stop": true
+  },
+  {
+    "body": "m‍at bhejo",
+    "stop": false
+  },
+  {
+    "body": "stop‍",
+    "stop": true
+  },
+  {
+    "body": "👨‍👩‍👧 mat bhejo",
+    "stop": true
+  },
+  {
+    "body": "msg‍ mat bhejo",
+    "stop": true
+  },
+  {
+    "body": "mat bhejo",
+    "stop": true
+  },
+  {
+    "body": "zara band karo",
+    "stop": true
+  },
+  {
+    "body": " STOP",
+    "stop": true
+  },
+  {
+    "body": "sms mat bhejiye",
+    "stop": true
+  },
+  {
+    "body": "﻿STOP",
+    "stop": true
+  },
+  {
+    "body": "﻿mat bhejo",
+    "stop": true
+  },
+  {
+    "body": "mat﻿bhejo",
+    "stop": true
+  },
+  {
+    "body": "﻿zara band karo",
+    "stop": true
+  },
+  {
+    "body": "مت بھیجو",
+    "stop": true
+  },
+  {
+    "body": "میسج مت بھیجو",
+    "stop": true
+  },
+  {
+    "body": "پیغام مت بھیجو",
+    "stop": true
+  },
+  {
+    "body": "مجھے میسج مت بھیجو",
+    "stop": true
+  },
+  {
+    "body": "مت بھیجو؟",
+    "stop": true
+  },
+  {
+    "body": "پیسے مت بھیجو",
+    "stop": false
+  },
+  {
+    "body": "مت بھیجیں",
+    "stop": false
+  },
+  {
+    "body": "بند کرو",
+    "stop": true
+  },
+  {
+    "body": "دکان کب بند ہوتی ہے",
+    "stop": false
+  },
+  {
+    "body": "zara بند",
+    "stop": true
+  },
+  {
+    "body": "please بند karo",
+    "stop": true
+  },
+  {
+    "body": "یاد مت بھیجو",
+    "stop": false
+  }
+]

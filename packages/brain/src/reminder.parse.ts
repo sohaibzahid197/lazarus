@@ -277,6 +277,27 @@ function readDayClock(tokens: readonly Token[], i: number): Step<TimeExpression>
   return part === null ? null : { value: part.value(day), next: part.next };
 }
 
+/** Hour used when a tomorrow or day-after Day_Word has no time (roman-urdu-gaps 2.6). */
+const DAY_ONLY_HOUR = 9;
+
+/**
+ * `dayWord` (tomorrow or day-after) with no time after it and its optional
+ * Filler_Word: 09:00 on that day (roman-urdu-gaps 2.6, 2.9). Backs off when a
+ * time-like token, a Day_Period or a relative duration follows (3.7, 3.8), so
+ * "kal in 5 minutes x" stays `no-time`.
+ */
+function readDayOnly(tokens: readonly Token[], i: number): Step<TimeExpression> | null {
+  const day = DAY_WORDS.get(wordAt(tokens, i));
+  if (day !== 'tomorrow' && day !== 'dayAfter') return null;
+  const at = skipFiller(tokens, i + 1);
+  const next = wordAt(tokens, at);
+  if (isTimeLike(next) || PERIODS.has(next) || readRelative(tokens, at) !== null) return null;
+  return {
+    value: { kind: 'clock', day, period: null, hour: DAY_ONLY_HOUR, minute: 0 },
+    next: i + 1,
+  };
+}
+
 /** Skips up to MAX_LEAD_WORDS words like `dilao` or `mujhe` at the start (`YAAD dilao 8pm ...`). */
 function skipLeadWords(tokens: readonly Token[]): number {
   let i = 0;
@@ -287,7 +308,8 @@ function skipLeadWords(tokens: readonly Token[]): number {
 /** Longest leading Time_Expression, with leading and trailing Filler_Words. */
 function readExpression(tokens: readonly Token[]): Step<TimeExpression> | null {
   const start = skipFiller(tokens, skipLeadWords(tokens));
-  const expr = readRelative(tokens, start) ?? readDayClock(tokens, start);
+  const expr =
+    readRelative(tokens, start) ?? readDayClock(tokens, start) ?? readDayOnly(tokens, start);
   return expr === null ? null : { value: expr.value, next: skipFiller(tokens, expr.next) };
 }
 

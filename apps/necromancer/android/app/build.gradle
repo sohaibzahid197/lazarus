@@ -84,6 +84,8 @@ def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 def brainDir = rootProject.file("../../../packages/brain")
 def generatedAssetsDir = layout.buildDirectory.dir("generated/lazarus/assets")
 def stopAliasesFile = layout.buildDirectory.file("generated/lazarus/assets/stop_aliases.json")
+// Shared {body, stop} cases the brain and Kotlin fallback must agree on (roman-urdu-gaps Req 2.12).
+def stopParityFile = new File(brainDir, "fixtures/stop-parity.json")
 def nodeBin = (findProperty("nodeExecutable") ?: "node").toString()
 
 def generateStopAliases = tasks.register("generateStopAliases", Exec) {
@@ -93,6 +95,7 @@ def generateStopAliases = tasks.register("generateStopAliases", Exec) {
     inputs.file(new File(brainDir, "src/stopAliases.ts"))
     inputs.file(new File(brainDir, "scripts/export-stop-aliases.ts"))
     inputs.file(new File(brainDir, "scripts/ts-resolve.mjs"))
+    inputs.file(stopParityFile)
     outputs.file(stopAliasesFile)
     workingDir brainDir
     commandLine nodeBin, "--import", "./scripts/ts-resolve.mjs",
@@ -108,6 +111,8 @@ tasks.matching { it.name ==~ /test.*UnitTest/ }.configureEach {
     dependsOn generateStopAliases
     inputs.file(stopAliasesFile)
     systemProperty "lazarus.stopAliasesPath", stopAliasesFile.get().asFile.absolutePath
+    inputs.file(stopParityFile)
+    systemProperty "lazarus.stopParityPath", stopParityFile.absolutePath
 }
 
 android {

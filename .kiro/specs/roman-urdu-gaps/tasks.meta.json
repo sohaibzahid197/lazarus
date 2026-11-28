@@ -1,0 +1,575 @@
+{
+  "pbtResults": {
+    "1. Write bug condition exploration tests": {
+      "status": "passed",
+      "failingExample": "C1: [\"mujhe\",\"help\",\"\"] -> QUESTION, expected HELP. C2: parseReminder(\"kal ڈاکٹر\") -> {ok:false,error:'no-time'}, expected clock tomorrow 09:00. C3: \"mat bhejo\" -> QUESTION, expected STOP. Unit: \"mujhe yaad dilana 8pm namaz\" QUESTION; \"yaad karao parson doctor\" no-time; \"mujhe msg mat bhejo\" QUESTION + stopKeywordCheck false; \"mujhe madad chahiye\" QUESTION; \"zara band karo\" QUESTION; \"Mat bhejein!\", \"مت بھیجو 🙏\", \"mujhe yaad msg mat bhejo\" QUESTION.",
+      "lastRunTimestamp": 1795853483398
+    },
+    "2. Create the Legacy snapshot and write preservation property tests (BEFORE implementing the fix)": {
+      "status": "passed",
+      "lastRunTimestamp": 1795854276887
+    },
+    "7.1 Verify bug condition exploration tests now pass": {
+      "status": "passed",
+      "lastRunTimestamp": 1795857793349
+    },
+    "7.2 Verify preservation tests still pass": {
+      "status": "passed",
+      "lastRunTimestamp": 1795857858279
+    },
+    "8.1 Property test for filler routing": {
+      "status": "passed",
+      "lastRunTimestamp": 1795858000210
+    },
+    "8.2 Property test for Day_Only resolution": {
+      "status": "passed",
+      "lastRunTimestamp": 1795858120971
+    },
+    "8.3 Property test for short Stop_Phrase opt-outs": {
+      "status": "passed",
+      "lastRunTimestamp": 1795858342366
+    },
+    "8.4 Property test for Kotlin asset parity": {
+      "status": "passed",
+      "lastRunTimestamp": 1795859819215
+    },
+    "8.5 Property test for the parser round trip": {
+      "status": "passed",
+      "lastRunTimestamp": 1795859936173
+    },
+    "8.6 Property test for SMS part limits": {
+      "status": "passed",
+      "lastRunTimestamp": 1795860084407
+    }
+  },
+  "executionHistory": {
+    "1. Write bug condition exploration tests": [
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795853308723
+      },
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795853319144
+      },
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795853515117
+      }
+    ],
+    "2. Create the Legacy snapshot and write preservation property tests (BEFORE implementing the fix)": [
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795853308878
+      },
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795853520258
+      },
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795853800245
+      }
+    ],
+    "3.1 Add `FILLER_TOKENS` to `packages/brain/src/aliases.ts`": [
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795853309022
+      },
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795853804592
+      },
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795853872149
+      }
+    ],
+    "3.2 Split `routeFirstWord` in `packages/brain/src/router.ts`": [
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795853309128
+      },
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795853876042
+      },
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795854081276
+      }
+    ],
+    "3.3 Update `router.arbitraries.ts` and router unit tests": [
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795853309163
+      },
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795854085340
+      },
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795854182218
+      }
+    ],
+    "4.1 Add `readDayOnly` to `packages/brain/src/reminder.parse.ts`": [
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795853309208
+      },
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795854186658
+      },
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795854293089
+      }
+    ],
+    "4.2 Update `reminder.parse.unit.test.ts`": [
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795853309247
+      },
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795854297837
+      },
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795854383371
+      }
+    ],
+    "5.1 Add constants and rules to `packages/brain/src/stopAliases.ts`": [
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795853309291
+      },
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795854387668
+      },
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795854589103
+      }
+    ],
+    "5.2 Apply the STOP rules after routing in `router.ts`": [
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795853309338
+      },
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795854596884
+      },
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795854693388
+      }
+    ],
+    "5.3 Change the Stop_Asset to v3": [
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795853309458
+      },
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795854698812
+      },
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795854912893
+      },
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795854913179
+      },
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795854923111
+      },
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795855126474
+      }
+    ],
+    "5.4 Export the new names and add the parity fixture": [
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795853309526
+      },
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795855131644
+      },
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795857323940
+      }
+    ],
+    "6.1 Update `StopAliasAsset.kt` and `StopKeywordCheck.kt`": [
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795853309595
+      },
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795857329285
+      },
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795857483004
+      }
+    ],
+    "6.2 Wire the parity fixture in `apps/necromancer/android/app/build.gradle`": [
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795853309653
+      },
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795857487880
+      },
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795857564812
+      }
+    ],
+    "6.3 Update `StopKeywordCheckTest.kt` and the necromancer Jest tests": [
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795853309710
+      },
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795857574942
+      },
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795857756165
+      }
+    ],
+    "7.1 Verify bug condition exploration tests now pass": [
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795853309777
+      },
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795857765958
+      },
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795857810239
+      }
+    ],
+    "7.2 Verify preservation tests still pass": [
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795853309860
+      },
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795857814873
+      },
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795857871558
+      }
+    ],
+    "8.1 Property test for filler routing": [
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795853309940
+      },
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795857876976
+      },
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795858018696
+      }
+    ],
+    "8.2 Property test for Day_Only resolution": [
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795853309978
+      },
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795858024150
+      },
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795858184085
+      }
+    ],
+    "8.3 Property test for short Stop_Phrase opt-outs": [
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795853310012
+      },
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795858190751
+      },
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795858366050
+      }
+    ],
+    "8.4 Property test for Kotlin asset parity": [
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795853310056
+      },
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795858370730
+      },
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795859841352
+      }
+    ],
+    "8.5 Property test for the parser round trip": [
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795853310094
+      },
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795859845906
+      },
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795859950564
+      }
+    ],
+    "8.6 Property test for SMS part limits": [
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795853310132
+      },
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795859955591
+      },
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795860195540
+      }
+    ],
+    "8.7 Pipeline STOP tests": [
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795853310171
+      },
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795860203052
+      },
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795860666437
+      }
+    ],
+    "9. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795853310200
+      },
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795860671797
+      },
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795860751351
+      }
+    ],
+    "10. Re-run the 10 Probe_Messages through the lazarus-brain MCP tools": [
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795853310231
+      },
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795860756722
+      },
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795863084863
+      }
+    ],
+    "11. Run the full test suites": [
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795853310264
+      },
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795863089957
+      },
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795863196051
+      }
+    ],
+    "12. Append a dated entry to docs/kiro-journal.md": [
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795853310314
+      },
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795863200618
+      },
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795863275722
+      }
+    ],
+    "13. Commit the work": [
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795853310353
+      },
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795863281552
+      }
+    ],
+    "3. Fix gap 1: skip one leading Filler_Token in the router": [
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795854182251
+      }
+    ],
+    "4. Fix gap 2: Day_Only reminder at 09:00 PKT": [
+      {
+        "executionId": "8b02c986-b823-48b1-a683-6905de5dff51",
+        "chatSessionId": "sess_e0e615bc-dd4b-4186-9dc4-ed714ed8145d",
+        "timestamp": 1795854383470
+      }
+    ],
+    "5. Fix gap 3 in the brain: STOP phrase rule, filler STOP rule and asset v3": [
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795857324223
+      }
+    ],
+    "6. Fix gap 3 on Android: Kotlin fallback v3, Gradle inputs, Kotlin and Jest tests": [
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795857756282
+      }
+    ],
+    "7. Verify the fix against the exploration and preservation tests": [
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795857871654
+      }
+    ],
+    "8. Write the remaining correctness property tests (fast-check)": [
+      {
+        "executionId": "810e53b9-b3a1-49c8-93b6-8a1f7af66b1c",
+        "chatSessionId": "sess_b0a9f314-896d-4755-95ff-69dc4561c3e6",
+        "timestamp": 1795860666490
+      }
+    ]
+  }
+}

@@ -7,6 +7,11 @@ import * as fc from 'fast-check';
 import { ALIAS_TABLE, ROMAN_URDU_ALIASES } from './aliases.js';
 import { STOP_ALIAS_LIST, STOP_MARKER } from './stopAliases.js';
 import { languageArb } from './answer.arbitraries.js';
+import {
+  FILLER_TOKENS as ROMAN_URDU_GAPS_FILLERS,
+  MESSAGING_WORDS as ROMAN_URDU_GAPS_MESSAGING_WORDS,
+  STOP_PHRASES as ROMAN_URDU_GAPS_STOP_PHRASES,
+} from './roman-urdu-gaps.predicates.js';
 import { isCanonicalNumber, normalizeSender } from './gateway.number.js';
 import type { PendingStopRecord } from './gateway.pending.js';
 import type {
@@ -365,6 +370,67 @@ export const stopAliasBody: fc.Arbitrary<string> = fc
   .map(([lead, alias, punct, tail]) =>
     lead + alias + punct + (tail === undefined ? '' : tail[0] + tail[1]),
   );
+
+// ---------------------------------------------------------------------------
+// roman-urdu-gaps STOP rule bodies (filler + STOP alias, Stop_Phrase)
+// ---------------------------------------------------------------------------
+
+/** Characters at a word edge: punctuation, emoji, ZWJ, VS16, BOM (FEFF). */
+const ruleEdge = fc.constantFrom('', '', '!', '?', '.', ',', '!!', '🙏', '\u200D', '\uFE0F', '\uFEFF', '😊\u200D');
+/** Word separators, including NBSP, FEFF, ideographic and thin spaces. */
+const ruleSep = fc.constantFrom(' ', ' ', '  ', '\t', '\n', '\u00A0', '\uFEFF', '\u3000', '\u2009');
+
+/** ASCII letters to fullwidth forms, which NFKC folds back. */
+function fullwidth(word: string): string {
+  return word.replace(/[A-Za-z]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0xfee0));
+}
+
+/** A word with random case, optionally fullwidth, with optional edge characters. */
+function ruleWord(word: string): fc.Arbitrary<string> {
+  return fc
+    .tuple(caseMutate(word), fc.boolean(), ruleEdge, ruleEdge)
+    .map(([w, wide, lead, trail]) => lead + (wide ? fullwidth(w) : w) + trail);
+}
+
+const ruleFillerWord = fc.constantFrom(...ROMAN_URDU_GAPS_FILLERS).chain(ruleWord);
+const ruleMessagingWord = fc.constantFrom(...ROMAN_URDU_GAPS_MESSAGING_WORDS).chain(ruleWord);
+const ruleOtherWord = fc.oneof(plainLatinWordArb, aliasArb).chain(ruleWord);
+
+/** Joins words with random separators and random outer whitespace. */
+function joinRuleWords(words: readonly string[]): fc.Arbitrary<string> {
+  return fc
+    .tuple(
+      fc.array(ruleSep, { minLength: words.length, maxLength: words.length }),
+      fc.constantFrom('', ' ', '\u00A0', '\uFEFF'),
+    )
+    .map(([seps, outer]) =>
+      outer + words.map((w, i) => (i === 0 ? w : (seps[i] ?? ' ') + w)).join('') + outer,
+    );
+}
+
+/** A Filler_Token, then a STOP alias, then 0 to 5 more words (so some exceed 5 words). */
+export const fillerStopBody: fc.Arbitrary<string> = fc
+  .tuple(
+    ruleFillerWord,
+    fc.constantFrom(...STOP_ALIASES).chain(ruleWord),
+    fc.array(fc.oneof(ruleOtherWord, ruleMessagingWord), { maxLength: 5 }),
+  )
+  .chain(([f, s, rest]) => joinRuleWords([f, s, ...rest]));
+
+/**
+ * A Stop_Phrase with 0 to 3 words before it and 0 to 3 after it, drawn from
+ * fillers, Messaging_Words and other words (so with and without Messaging_Words,
+ * and some longer than 5 words).
+ */
+export const stopPhraseBody: fc.Arbitrary<string> = fc
+  .tuple(
+    fc.array(fc.oneof(ruleFillerWord, ruleMessagingWord, ruleOtherWord), { maxLength: 3 }),
+    fc
+      .constantFrom(...ROMAN_URDU_GAPS_STOP_PHRASES)
+      .chain((p) => fc.tuple(...p.split(' ').map(ruleWord))),
+    fc.array(fc.oneof(ruleMessagingWord, ruleOtherWord), { maxLength: 3 }),
+  )
+  .chain(([before, phrase, after]) => joinRuleWords([...before, ...phrase, ...after]));
 
 /**
  * A Pending_Stop_Record whose sender is an Automated_Sender, a formatting of

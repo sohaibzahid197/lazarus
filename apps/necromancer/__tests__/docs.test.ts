@@ -74,6 +74,12 @@ describe('export-stop-aliases script', () => {
     );
     const written = fs.readFileSync(out, 'utf8');
     expect(written).toBe(JSON.stringify(stopAliasAsset()));
-    expect(JSON.parse(written)).toEqual(stopAliasAsset());
+    const parsed = JSON.parse(written) as Record<string, unknown>;
+    expect(parsed).toEqual(stopAliasAsset());
+    // roman-urdu-gaps Requirement 2.12: the Kotlin fallback accepts only v3 with both new rules.
+    expect(parsed.v).toBe(3);
+    expect(parsed).toHaveProperty('fillerRule.fillers');
+    expect(parsed).toHaveProperty('phraseRule.phrases');
+    expect(parsed).toHaveProperty('phraseRule.messagingWords');
   }, 90_000);
 });

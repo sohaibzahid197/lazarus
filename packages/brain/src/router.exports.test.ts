@@ -1,5 +1,6 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import { COMMANDS, detectLanguage, printCommand, routeCommand } from './index.js';
+import { ALIAS_TABLE } from './aliases.js';
+import { COMMANDS, detectLanguage, FILLER_TOKENS, printCommand, routeCommand } from './index.js';
 import type { Command, Language, RoutedCommand } from './index.js';
 
 describe('package entry exports', () => {
@@ -7,6 +8,12 @@ describe('package entry exports', () => {
     expect(typeof routeCommand).toBe('function');
     expect(typeof detectLanguage).toBe('function');
     expect(typeof printCommand).toBe('function');
+  });
+
+  it('exposes the Filler_Tokens, none of which is a command alias (roman-urdu-gaps 2.3)', () => {
+    expect(FILLER_TOKENS).toEqual(['mujhe', 'mujhay', 'please', 'plz', 'zara']);
+    expect(Object.isFrozen(FILLER_TOKENS)).toBe(true);
+    for (const f of FILLER_TOKENS) expect(ALIAS_TABLE.has(f)).toBe(false);
   });
 
   it('has the expected function signatures', () => {

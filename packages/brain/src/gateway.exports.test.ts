@@ -20,6 +20,8 @@ import {
   deriveHeartbeat,
   evaluateInbound,
   FALLBACK_COUNTRY_CODE,
+  fillerStopRule,
+  FILLER_TOKENS,
   finalizeSend,
   GATEWAY_TEXTS,
   isCanonicalNumber,
@@ -29,6 +31,7 @@ import {
   maskApiKey,
   maskNumber,
   maskSender,
+  MESSAGING_WORDS,
   normalizeSender,
   orderInbound,
   orderPendingStops,
@@ -47,8 +50,10 @@ import {
   slowDownDue,
   STOP_ALIAS_LIST,
   STOP_MARKER,
+  STOP_PHRASES,
   stopAliasAsset,
   stopKeywordCheck,
+  stopPhraseRule,
   trailingPunctuationRegex,
   trimActivityLog,
   validateApiKey,
@@ -77,6 +82,7 @@ const gatewayFunctions: Readonly<Record<string, unknown>> = {
   decodeStoredState,
   deriveHeartbeat,
   evaluateInbound,
+  fillerStopRule,
   finalizeSend,
   isCanonicalNumber,
   isValidCountryCode,
@@ -99,6 +105,7 @@ const gatewayFunctions: Readonly<Record<string, unknown>> = {
   slowDownDue,
   stopAliasAsset,
   stopKeywordCheck,
+  stopPhraseRule,
   trailingPunctuationRegex,
   trimActivityLog,
   validateApiKey,
@@ -137,6 +144,10 @@ describe('gateway entry exports (runtime)', () => {
     expect(SLEEP_REASONS.length).toBeGreaterThan(0);
     expect(STOP_ALIAS_LIST.length).toBeGreaterThan(0);
     expect(STOP_MARKER).toBe('STOP');
+    // roman-urdu-gaps 2.4, 2.11: the filler and STOP phrase rule data.
+    expect(FILLER_TOKENS).toEqual(['mujhe', 'mujhay', 'please', 'plz', 'zara']);
+    expect(STOP_PHRASES).toEqual(['mat bhejo', 'mat bhejna', 'mat bhejein', 'mat bhejiye', 'مت بھیجو']);
+    expect(MESSAGING_WORDS).toEqual(['msg', 'msgs', 'sms', 'message', 'messages', 'text', 'texts', 'میسج', 'پیغام']);
     expect(typeof KEYWORD_TRAILING_PUNCTUATION).toBe('string');
     expect(typeof FALLBACK_COUNTRY_CODE).toBe('string');
     expect(typeof API_KEY_INVALID_MESSAGE).toBe('string');

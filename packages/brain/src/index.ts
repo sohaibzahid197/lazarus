@@ -31,6 +31,7 @@ export { routeCommand } from './router.js';
 export { detectLanguage } from './language.js';
 export { printCommand } from './printer.js';
 export { normalizeMessage } from './normalize.js';
+export { FILLER_TOKENS } from './aliases.js';
 // AI client contract and mock (_Requirements: 1.5_).
 export type { AiClient, AiErrorKind, Prompt } from './ai.types.js';
 export { AI_ERROR_KINDS, AiError, isAiError, toAiError } from './ai.types.js';
@@ -184,7 +185,11 @@ export {
   STOP_WORD_ALIASES,
   STOP_WORD_MAX_WORDS,
   NON_STOP_KEYWORDS,
+  STOP_PHRASES,
+  MESSAGING_WORDS,
   stopWordRule,
+  stopPhraseRule,
+  fillerStopRule,
   wordCore,
   stopAliasAsset,
   stopKeywordCheck,

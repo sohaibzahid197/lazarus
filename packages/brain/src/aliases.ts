@@ -28,6 +28,18 @@ export const ALIAS_TABLE: ReadonlyMap<string, Command> = new Map<string, Command
   ['منسوخ', 'CANCEL'],
 ]);
 
+/**
+ * Leading words the router may skip once when a command alias follows
+ * (roman-urdu-gaps, Requirement 2.3). None of them is an ALIAS_TABLE key.
+ */
+export const FILLER_TOKENS: readonly string[] = Object.freeze([
+  'mujhe',
+  'mujhay',
+  'please',
+  'plz',
+  'zara',
+]);
+
 export const ROMAN_URDU_ALIASES: ReadonlySet<string> = new Set([
   'madad',
   'band',

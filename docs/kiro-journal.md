@@ -73,3 +73,32 @@ Short notes on how Kiro was used. This becomes the Kiro write-up and blog.
 - First probe, 10 Roman Urdu messages as real users might send them (received 2026-11-28 15:00 PKT):
   - Worked (7): "yaad dilao kal subah 9 dawai" (tomorrow 09:00), "yaad 10 minute baad chai" (15:10), "yaad dilao shaam 6 baje dukaan" (18:00), "band karo" (STOP), "dukaan kab band hoti hai" (a question, not STOP), "dhoka aap ka inaam nikla hai pin bhejein" (SCAM), "madad chahiye" (HELP).
   - Gaps found (3): "mujhe yaad dilana 8pm namaz" is routed as a QUESTION because "mujhe" comes before the command word; "yaad karao parson doctor" has no hour, so it fails with no-time; "mujhe msg mat bhejo" is not an opt-out. These go into the next spec instead of being patched by hand.
+## Spec 8: roman-urdu-gaps (2026-11-28)
+- A bugfix spec for the 3 gaps from the MCP probe. Exploration tests were written first and failed on the old code. Preservation tests compare against a copy of the old router, parser and STOP check, kept test-only in `packages/brain/src/legacy/`.
+- Gap 1, a filler word before a command: `FILLER_TOKENS` (mujhe, mujhay, please, plz, zara) in `aliases.ts`. The router skips one leading filler when the next word is a command word. The language is still detected on the whole message.
+- Gap 2, a day with no hour: `readDayOnly` in `reminder.parse.ts`. "kal" or "parson" (tomorrow or the day after) with no time means 09:00 Pakistan time that day (`DAY_ONLY_HOUR = 9`). No new time kind was added, so the printer and resolver did not change.
+- Decision: "kal in 5 minutes x" stays `no-time`. `readDayOnly` backs off when a relative time ("in 5 minutes", "2 ghante baad") follows the day word.
+- Gap 3, "do not send" opt-outs: `stopPhraseRule` matches a stop phrase (mat bhejo, mat bhejna, mat bhejein, mat bhejiye, مت بھیجو) with a messaging word (msg, sms, message, text, میسج, پیغام and so on) or on its own, in 5 words or fewer, when the first word is not another command. `fillerStopRule` matches a filler plus a STOP word ("please band karo"). The STOP rules run after routing, so STOP wins over the filler rule. "paise mat bhejo?" and "pin mat bhejo" are still questions.
+- Stop asset v3: it adds `fillerRule.fillers` and `phraseRule.{phrases,messagingWords}`. The Kotlin `StopAliasAsset.kt` accepts only v3 and follows the same steps as the TS rules, still with no keyword list of its own. A shared fixture, `packages/brain/fixtures/stop-parity.json` (106 cases), runs in both the brain and the Kotlin tests; `build.gradle` passes its path as `lazarus.stopParityPath`.
+- Intentional change: "please stop sending me so many messages now" moved from the Kotlin reject list to the pass list, because of the filler STOP rule.
+- The 10 probe messages again (received 2026-11-28 15:00 PKT):
+
+| # | Message | Before | After |
+|---|---------|--------|-------|
+| 1 | yaad dilao kal subah 9 dawai | REMIND, 2026-11-29 09:00 | same |
+| 2 | yaad 10 minute baad chai | REMIND, 15:10 | same |
+| 3 | yaad dilao shaam 6 baje dukaan | REMIND, 18:00 | same |
+| 4 | band karo | STOP | same |
+| 5 | dukaan kab band hoti hai | QUESTION | same |
+| 6 | dhoka aap ka inaam nikla hai pin bhejein | SCAM | same |
+| 7 | madad chahiye | HELP | same |
+| 8 | mujhe yaad dilana 8pm namaz | QUESTION | REMIND, 2026-11-28 20:00, text "namaz" |
+| 9 | yaad karao parson doctor | REMIND, no-time | REMIND, 2026-11-30 09:00, text "doctor" |
+| 10 | mujhe msg mat bhejo | QUESTION (not STOP) | STOP |
+
+- How the "after" column was made: the running MCP server was started before the fix and still served the old brain from Node's module cache. It needs a reconnect or an IDE restart. So the "after" values come from calling the server's own handlers (`routeTool`, `reminderTool` in `tools/mcp/server.ts`) directly, not through the live server.
+- Final checks: brain 1657 tests (182 files), typecheck and lint clean; crypt 369 tests (84 files); Necromancer Jest 344 tests (27 suites); Kotlin JVM 117 tests (16 classes); tools/mcp 2 tests. All pass.
+- Open notes:
+  - Probes 8 and 10 are detected as English. This did not change with the fix and was out of scope.
+  - "yaad karao parson doctor" is detected as Roman Urdu, so its real reply is "Yaad dahani 1 lag gayi: 30 Nov 9:00 Pakistan waqt. ...". The English example in requirement 2.8 is the `en` text.
+  - Follow-up: the `generateStopAliases` inputs in `build.gradle` do not list `packages/brain/src/normalize.ts`.
