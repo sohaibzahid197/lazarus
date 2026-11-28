@@ -35,10 +35,10 @@ Every command works in English, Roman Urdu and Urdu script. Anything that is not
 | HELP | madad | مدد | `HELP` | Lists the commands. |
 | *(question)* | | | any text | Answers in the language you wrote in, in 1 to 3 SMS parts. |
 | SCAM | dhoka | دھوکہ | `SCAM <message>` | Checks a suspicious message: LIKELY SCAM, UNSURE or LOOKS SAFE, with a reason. PIN/OTP requests, prizes and urgent payments are always LIKELY SCAM. |
-| REMIND | yaad | یاد | `REMIND 8pm <text>`, `REMIND in 10 minutes <text>`, `yaad dilao kal 9 baje dawai` | Sets a reminder in Pakistan time (today, kal, parson). |
+| REMIND | yaad | یاد | `REMIND 8pm <text>`, `REMIND in 10 minutes <text>`, `yaad dilao kal 9 baje dawai` | Sets a reminder in Pakistan time (today, kal, parson). A day with no hour means 9:00 AM. |
 | LIST | fehrist | فہرست | `LIST` | Shows your active reminders. |
 | CANCEL | mansookh | منسوخ | `CANCEL 1` | Removes one reminder. |
-| STOP | band | بند | `STOP` | Ends all texts to your number, reminders included. A short message with the word "stop" in it also counts. |
+| STOP | band | بند | `STOP`, `sms mat bhejiye` | Ends all texts to your number, reminders included. Short messages like "please stop sending me messages" or "msg mat bhejo" also count. |
 | START | shuru | شروع | `START` | Turns texts back on. |
 
 ## How it works
@@ -103,18 +103,19 @@ On the phone, the app walks you through setup: allow restricted settings, grant 
 
 Lazarus was built spec-first in Kiro. Everything is in [`.kiro/`](.kiro):
 
-- **7 specs**, each with requirements, design (with correctness properties) and tasks:
+- **8 specs**, each with requirements, design (with correctness properties) and tasks:
   [sms-message-splitter](.kiro/specs/sms-message-splitter),
   [brain-command-router](.kiro/specs/brain-command-router),
   [ai-answer-service](.kiro/specs/ai-answer-service),
   [necromancer-sms-gateway](.kiro/specs/necromancer-sms-gateway),
   [sms-reminders](.kiro/specs/sms-reminders),
   [crypt-ouija-simulator](.kiro/specs/crypt-ouija-simulator),
-  [judge-fixes](.kiro/specs/judge-fixes).
+  [judge-fixes](.kiro/specs/judge-fixes),
+  [roman-urdu-gaps](.kiro/specs/roman-urdu-gaps).
 - **4 steering files** ([product](.kiro/steering/product.md), [tech](.kiro/steering/tech.md), [design](.kiro/steering/design.md), [sms-rules](.kiro/steering/sms-rules.md)) so every spec followed the same SMS rules and tone.
 - **4 hooks**: run brain tests on save, warn on API keys or phone numbers in any saved file, keep HELP texts and this commands table in sync, and write a journal entry when a spec completes.
 - **2 custom agents**: [android-native](.kiro/agents/android-native.md) (Kotlin, SMS APIs, HyperOS quirks) and [ghost-ux](.kiro/agents/ghost-ux.md) (accessibility and design review).
-- **MCP server** ([tools/mcp](tools/mcp/server.ts), registered in [.kiro/settings/mcp.json](.kiro/settings/mcp.json)): exposes the real brain as tools (`route_command`, `split_sms`, `parse_reminder`, `scam_signal`), so Kiro can try SMS inputs while writing specs, with no AI calls and no keys. Its first probe of 10 Roman Urdu messages found 3 gaps, recorded in the journal.
+- **MCP server** ([tools/mcp](tools/mcp/server.ts), registered in [.kiro/settings/mcp.json](.kiro/settings/mcp.json)): exposes the real brain as tools (`route_command`, `split_sms`, `parse_reminder`, `scam_signal`), so Kiro can try SMS inputs while writing specs, with no AI calls and no keys. Its first probe of 10 Roman Urdu messages found 3 gaps; spec 8 (roman-urdu-gaps) fixed them, and the same probe now passes 10 of 10.
 - **Vibe coding vs specs.** The first React Native Android shell was vibe-coded to get a running app fast. Everything with rules that must not break (SMS part counting, STOP, reminders, scam verdicts, privacy) was spec-driven, because each requirement became a property test. Specs 4 to 6 ran in Kiro's orchestrator mode with parallel sub-agents.
 - **What the property tests caught**, recorded in [docs/kiro-journal.md](docs/kiro-journal.md): 140 emoji in a reminder would need 4 SMS parts (the limit changed to 140 UTF-16 units); Android ends a whole database upgrade on any statement starting with "ROL", which broke a savepoint; and axe found keypad labels missing from the keys' accessible names.
 
@@ -124,11 +125,11 @@ Every suite passes three runs in a row:
 
 | Suite | Tests |
 |---|---|
-| brain (Vitest + fast-check) | 1,366 |
+| brain (Vitest + fast-check) | 1,657 |
 | crypt (Vitest) | 369 |
 | crypt (Playwright, incl. axe accessibility) | 20 |
 | Necromancer (Jest) | 344 |
-| Necromancer (Kotlin JVM) | 115 |
+| Necromancer (Kotlin JVM) | 117 |
 | MCP server (end-to-end over stdio) | 2 |
 
 ## License

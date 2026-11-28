@@ -211,7 +211,7 @@ Probe time used everywhere: 2026-11-28T15:00:00+05:00 (`Date.parse('2026-11-28T1
 - [x] 12. Append a dated entry to docs/kiro-journal.md
   - Describe the 3 fixes, the "kal in 5 minutes x" stays `no-time` decision, the Stop_Asset v3 change, the before/after table from task 10 and the test counts from task 11
 
-- [-] 13. Commit the work
+- [x] 13. Commit the work
   - Stage specific files by name (brain sources, legacy snapshot, tests, `packages/brain/fixtures/stop-parity.json`, Kotlin sources and tests, `build.gradle`, necromancer Jest test, the spec files, docs/kiro-journal.md). Do not use `git add -A`
   - `git commit -m "spec 8: roman-urdu-gaps"`. Do NOT push
 
