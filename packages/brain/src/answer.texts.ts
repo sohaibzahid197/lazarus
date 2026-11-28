@@ -7,6 +7,7 @@
  */
 import type { Language } from './router.types.js';
 import type { ScamVerdict, Topic } from './answer.types.js';
+import type { ScamSignal } from './answer.scamSignals.js';
 
 /** Preferred reply size in SMS parts, stated to the model. */
 export const TARGET_PARTS = 3;
@@ -36,6 +37,8 @@ export interface FixedTexts {
   readonly referral: Readonly<Record<Topic, string>>;
   readonly scamWord: Readonly<Record<ScamVerdict, string>>;
   readonly scamReason: Readonly<Record<ScamVerdict | 'unparseable', string>>;
+  /** Reason for a forced LIKELY SCAM, by the sign found in the message. */
+  readonly scamSignal: Readonly<Record<ScamSignal, string>>;
 }
 
 const EN_TEXTS: FixedTexts = {
@@ -48,12 +51,17 @@ const EN_TEXTS: FixedTexts = {
     legal: 'Please ask a lawyer about your case.',
     money: 'Please ask a trusted money adviser before you decide.',
   },
-  scamWord: { SCAM: 'SCAM', SAFE: 'SAFE', UNSURE: 'UNSURE' },
+  scamWord: { SCAM: 'LIKELY SCAM', SAFE: 'LOOKS SAFE', UNSURE: 'UNSURE' },
   scamReason: {
     SCAM: 'It shows common scam signs. Do not reply or share any code.',
     SAFE: 'No clear scam signs, but stay careful.',
     UNSURE: 'Hard to be sure. Never share your PIN or OTP.',
     unparseable: 'Could not check this message. Never share your PIN or OTP.',
+  },
+  scamSignal: {
+    credentials: 'It asks for your PIN, OTP or password. Never share them with anyone.',
+    prize: 'It promises a prize. Real prizes never ask for codes or fees.',
+    'urgent-payment': 'It pushes you to pay fast. Check on a number you trust first.',
   },
 };
 
@@ -67,12 +75,17 @@ const ROMAN_UR_TEXTS: FixedTexts = {
     legal: 'Apne masle ke liye wakeel se mashwara karein.',
     money: 'Faisla karne se pehle kisi bharosemand maali mushir se poochein.',
   },
-  scamWord: { SCAM: 'DHOKA', SAFE: 'MEHFOOZ', UNSURE: 'YAQEEN NAHI' },
+  scamWord: { SCAM: 'DHOKA LAGTA HAI', SAFE: 'THEEK LAGTA HAI', UNSURE: 'YAQEEN NAHI' },
   scamReason: {
     SCAM: 'Is mein dhokay ki aam nishaniyan hain. Jawab na dein aur code na batayein.',
     SAFE: 'Dhokay ki wazeh nishani nahi, phir bhi hoshiyar rahein.',
     UNSURE: 'Pakka kehna mushkil hai. Apna PIN ya OTP kisi ko na batayein.',
     unparseable: 'Yeh paigham check nahi ho saka. Apna PIN ya OTP kisi ko na batayein.',
+  },
+  scamSignal: {
+    credentials: 'Yeh aap ka PIN, OTP ya password maang raha hai. Yeh kisi ko na batayein.',
+    prize: 'Yeh inaam ka laalach de raha hai. Asli inaam code ya fees nahi maangta.',
+    'urgent-payment': 'Yeh jaldi paise bhejne ko keh raha hai. Pehle bharosemand number par poochein.',
   },
 };
 
@@ -86,12 +99,17 @@ const UR_TEXTS: FixedTexts = {
     legal: 'اپنے مسئلے کے لیے وکیل سے مشورہ کریں۔',
     money: 'فیصلے سے پہلے کسی قابل اعتماد مالی مشیر سے پوچھیں۔',
   },
-  scamWord: { SCAM: 'دھوکہ', SAFE: 'محفوظ', UNSURE: 'یقین نہیں' },
+  scamWord: { SCAM: 'دھوکہ لگتا ہے', SAFE: 'ٹھیک لگتا ہے', UNSURE: 'یقین نہیں' },
   scamReason: {
     SCAM: 'اس میں دھوکے کی عام نشانیاں ہیں۔ جواب نہ دیں اور کوڈ نہ بتائیں۔',
     SAFE: 'دھوکے کی واضح نشانی نہیں، پھر بھی محتاط رہیں۔',
     UNSURE: 'پکا کہنا مشکل ہے۔ اپنا پن یا کوڈ کسی کو نہ بتائیں۔',
     unparseable: 'یہ پیغام جانچا نہیں جا سکا۔ اپنا پن یا کوڈ کسی کو نہ بتائیں۔',
+  },
+  scamSignal: {
+    credentials: 'یہ پن یا کوڈ مانگ رہا ہے۔ کسی کو نہ بتائیں۔',
+    prize: 'انعام کا لالچ ہے۔ اصل انعام فیس نہیں مانگتا۔',
+    'urgent-payment': 'جلدی پیسے مانگ رہا ہے۔ پہلے تصدیق کریں۔',
   },
 };
 

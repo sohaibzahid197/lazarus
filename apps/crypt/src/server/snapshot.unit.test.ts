@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS, REMINDER_HORIZON_MS, type GatewayState } from '@lazarus/brain';
+import { REMINDER_HORIZON_MS, type GatewayState } from '@lazarus/brain';
 import { emptySnapshot } from '../protocol/emptySnapshot';
 import type { SessionSnapshot, SnapshotReminder } from '../protocol/snapshot.types';
 import { parseSnapshot } from './snapshot.parse';
 import { printSnapshot } from './snapshot.print';
 import { SIMULATOR_NUMBER } from './simulatorNumber';
+import { SIMULATOR_SETTINGS } from './simulatorSettings';
 
 const NOW = 1_767_225_600_000;
 
@@ -49,7 +50,8 @@ describe('parseSnapshot edge cases', () => {
     expect(state.rate.size).toBe(0);
     expect(state.slowDown.size).toBe(0);
     expect(state.counters).toEqual(snapshot.counters);
-    expect(state.settings).toBe(DEFAULT_SETTINGS);
+    // Requirement 1.8: every simulator session runs with SIMULATOR_SETTINGS.
+    expect(state.settings).toBe(SIMULATOR_SETTINGS);
     expect(state.reminders).toEqual({ status: 'ok', reminders: [] });
   });
 });
@@ -60,16 +62,20 @@ describe('printSnapshot guards', () => {
     if (state.reminders.status !== 'ok') throw new Error('expected ok store');
     const handed = state.reminders.reminders.map((r) => ({ ...r, handedAt: NOW }));
     const bad: GatewayState = { ...state, reminders: { status: 'ok', reminders: handed } };
-    expect(() => printSnapshot(bad, SIMULATOR_NUMBER)).toThrow();
+    expect(() => printSnapshot(bad, SIMULATOR_NUMBER, 0)).toThrow();
   });
 
   it('throws on an unreadable Reminder store', () => {
     const bad: GatewayState = { ...parsedState(emptySnapshot(NOW)), reminders: { status: 'unreadable' } };
-    expect(() => printSnapshot(bad, SIMULATOR_NUMBER)).toThrow();
+    expect(() => printSnapshot(bad, SIMULATOR_NUMBER, 0)).toThrow();
   });
 
   it('prints the same snapshot when handedAt is null', () => {
     const snapshot = withReminder(NOW + 60_000);
-    expect(printSnapshot(parsedState(snapshot), SIMULATOR_NUMBER)).toEqual(snapshot);
+    expect(printSnapshot(parsedState(snapshot), SIMULATOR_NUMBER, snapshot.aiReplies)).toEqual(snapshot);
+  });
+  it('prints the aiReplies it is given', () => {
+    const state = parsedState(emptySnapshot(NOW));
+    expect(printSnapshot(state, SIMULATOR_NUMBER, 7).aiReplies).toBe(7);
   });
 });

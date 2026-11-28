@@ -12,5 +12,6 @@ export function emptySnapshot(nowMs: number): SessionSnapshot {
     slowDownAt: null,
     counters: zeroCounters(localDayKey(nowMs, PK_OFFSET_MINUTES)),
     reminders: [],
+    aiReplies: 0,
   };
 }

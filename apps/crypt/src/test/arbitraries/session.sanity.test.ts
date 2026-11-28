@@ -14,6 +14,9 @@ import {
   staleActionArb,
 } from './session';
 
+/** Explicit timeout: 100 runs of the brain splitter can pass 5 s on a busy machine. */
+const SANITY_TIMEOUT_MS = 30_000;
+
 describe('session arbitraries', () => {
   it('responseArb passes isSimulatorResponse with part metadata from the brain', () => {
     fc.assert(
@@ -32,14 +35,23 @@ describe('session arbitraries', () => {
       }),
       CRYPT_PBT_OPTIONS,
     );
-  });
+  }, SANITY_TIMEOUT_MS);
 
   it('message and deliver responses fill only their own fields', () => {
     fc.assert(
       fc.property(messageResponseArb, deliverResponseArb, (m, d) => {
         expect(m.kind).toBe('message');
-        expect(m.outcome).not.toBeNull();
+        if (m.sessionLimit) {
+          // Requirement 1.3: a session limit response never reached the brain.
+          expect(m.outcome).toBeNull();
+          expect(m.parts).toHaveLength(0);
+          expect(m.repliesLeft).toBe(0);
+          expect(m.command === 'QUESTION' || m.command === 'SCAM').toBe(true);
+        } else {
+          expect(m.outcome).not.toBeNull();
+        }
         expect(m.deliveryOutcome).toBeNull();
+        expect(d.sessionLimit).toBe(false);
         expect(d.kind).toBe('deliver');
         expect(d.command).toBeNull();
         expect(d.outcome).toBeNull();
@@ -47,7 +59,7 @@ describe('session arbitraries', () => {
       }),
       CRYPT_PBT_OPTIONS,
     );
-  });
+  }, SANITY_TIMEOUT_MS);
 
   it('sessionStateArb gives increasing bubble ids below nextBubbleId', () => {
     fc.assert(
@@ -62,7 +74,7 @@ describe('session arbitraries', () => {
       }),
       CRYPT_PBT_OPTIONS,
     );
-  });
+  }, SANITY_TIMEOUT_MS);
 
   it('staleActionArb never carries the state epoch and currentActionArb always does', () => {
     fc.assert(
@@ -73,5 +85,5 @@ describe('session arbitraries', () => {
       }),
       CRYPT_PBT_OPTIONS,
     );
-  });
+  }, SANITY_TIMEOUT_MS);
 });

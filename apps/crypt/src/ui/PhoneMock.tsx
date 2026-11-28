@@ -4,7 +4,7 @@
 // DOM order is the tab order of 16.1: Compose_Field, Input_Mode control,
 // keypad keys, Clear, Send, New session. The Phone_Screen thread before them
 // is focusable only so keyboard users can scroll a long thread.
-import { DEFAULT_SETTINGS } from '@lazarus/brain';
+import { SESSION_AI_LIMIT } from '../protocol/limits';
 import type { Bubble as BubbleData } from '../session/session.types';
 import type { T9Key } from '../t9/keymap';
 import type { T9State } from '../t9/t9.step';
@@ -20,6 +20,7 @@ import {
   CONTROL_LABELS,
   NO_REPLIES_LEFT_HINT,
   REMINDERS_TAB_NOTE,
+  SESSION_LIMIT_NOTE,
   activeRemindersText,
   repliesLeftText,
   type PhoneStateName,
@@ -32,6 +33,8 @@ export interface PhoneMockProps {
   readonly stopped: boolean;
   readonly repliesLeft: number;
   readonly activeReminders: number;
+  /** The session hit SESSION_AI_LIMIT: point at New session (judge fixes 3.2). */
+  readonly highlightNewSession: boolean;
   /** Changes once per added reply or Reminder part (Requirement 14.7). */
   readonly pulseKey: number;
   readonly inputMode: InputMode;
@@ -51,7 +54,7 @@ export interface PhoneMockProps {
 
 /** Text the Announcer reads when Replies_Left changes (Requirement 19.11). */
 export function repliesAnnouncement(repliesLeft: number): string {
-  const count = repliesLeftText(repliesLeft, DEFAULT_SETTINGS.perNumberLimit);
+  const count = repliesLeftText(repliesLeft, SESSION_AI_LIMIT);
   return repliesLeft === 0 ? `${count}. ${NO_REPLIES_LEFT_HINT}` : count;
 }
 
@@ -117,9 +120,20 @@ export function PhoneMock(props: PhoneMockProps) {
         >
           {CONTROL_LABELS.send}
         </button>
-        <button type="button" className="phone__button" onClick={props.onNewSession}>
+        <button
+          type="button"
+          className="phone__button phone__button--new-session"
+          data-highlight={props.highlightNewSession ? 'true' : undefined}
+          aria-describedby={props.highlightNewSession ? 'new-session-hint' : undefined}
+          onClick={props.onNewSession}
+        >
           {CONTROL_LABELS.newSession}
         </button>
+        {props.highlightNewSession && (
+          <span id="new-session-hint" className="visually-hidden">
+            {SESSION_LIMIT_NOTE}
+          </span>
+        )}
       </div>
       <div className="phone__meta">
         <RepliesLeft repliesLeft={props.repliesLeft} />

@@ -11,5 +11,6 @@ apps/crypt/playwright-report/
 apps/crypt/next-env.d.ts
 *.tsbuildinfo
 *.keystore
+apps/necromancer/android/app/debug.keystore
 local.properties
 .DS_Store

@@ -98,7 +98,7 @@ export interface GatewayDecision {
   readonly command: Command | null; // null when the router was not called
   readonly language: Language;
   readonly outcome: Outcome; // provisional when parts.length > 0
-  readonly parts: readonly string[]; // 0..4
+  readonly parts: readonly string[]; // 0..3 (MAX_PARTS)
   readonly changes: readonly StateChange[];
 }
 

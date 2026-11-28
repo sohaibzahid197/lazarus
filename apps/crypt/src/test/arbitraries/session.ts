@@ -3,7 +3,6 @@
 import fc from 'fast-check';
 import {
   COMMANDS,
-  DEFAULT_SETTINGS,
   DELIVERY_OUTCOMES,
   LANGUAGES,
   OUTCOMES,
@@ -17,6 +16,7 @@ import {
   type Outcome,
   type SmsEncoding,
 } from '@lazarus/brain';
+import { MAX_REPLY_PARTS, SESSION_AI_LIMIT } from '../../protocol/limits';
 import type { SessionSnapshot } from '../../protocol/snapshot.types';
 import type { ResponsePart, SimulatorResponse } from '../../protocol/wire.types';
 import type {
@@ -33,8 +33,8 @@ import type {
 } from '../../session/session.types';
 import { serverTimeArb, snapshotArb } from './snapshot';
 
-/** Most parts one Simulator_Response holds (7.5). */
-export const MAX_ARB_PARTS = 4;
+/** Most parts one Simulator_Response holds (7.5): the brain's MAX_PARTS, 3. */
+export const MAX_ARB_PARTS = MAX_REPLY_PARTS;
 /** Most bubbles or drip items a generated SessionState holds. */
 export const MAX_ARB_BUBBLES = 12;
 /** Largest epoch a generated SessionState starts at. */
@@ -63,7 +63,10 @@ export const clockOffsetArb: fc.Arbitrary<number> = fc.oneof(
 
 const languageArb: fc.Arbitrary<Language> = fc.constantFrom(...LANGUAGES);
 const commandArb: fc.Arbitrary<Command> = fc.constantFrom(...COMMANDS);
-const repliesLeftArb: fc.Arbitrary<number> = fc.integer({ min: 0, max: DEFAULT_SETTINGS.perNumberLimit });
+/** Gemini replies left in a session, 0..SESSION_AI_LIMIT. */
+const repliesLeftArb: fc.Arbitrary<number> = fc.integer({ min: 0, max: SESSION_AI_LIMIT });
+/** AI_Commands: the commands a session limit response can carry (QUESTION, or SCAM with an argument). */
+const AI_COMMANDS: readonly Command[] = ['QUESTION', 'SCAM'];
 
 /** Text of one part before the `(n/N) ` prefix: GSM-7 ASCII, Urdu script or any code points. */
 const partBodyArb: fc.Arbitrary<string> = fc.oneof(
@@ -92,14 +95,14 @@ export function partsArb(
   });
 }
 
-/** Parts for a message Outcome: replies get 1 to 4, `rate-limited` 0 or 1 (the Slow_Down_Text), the rest 0. */
+/** Parts for a message Outcome: replies get 1 to 3, `rate-limited` 0 or 1 (the Slow_Down_Text), the rest 0. */
 function partsForOutcome(outcome: Outcome): ReturnType<typeof partsArb> {
   if (outcome === 'replied' || outcome === 'started') return partsArb(1, MAX_ARB_PARTS);
   if (outcome === 'rate-limited') return partsArb(0, 1);
   return partsArb(0, 0);
 }
 
-/** Parts for a delivery: `reminder-sent` gets 1 to 4, any other outcome and none (not found, wait) get 0. */
+/** Parts for a delivery: `reminder-sent` gets 1 to 3, any other outcome and none (not found, wait) get 0. */
 function partsForDelivery(outcome: DeliveryOutcome | null): ReturnType<typeof partsArb> {
   return outcome === 'reminder-sent' ? partsArb(1, MAX_ARB_PARTS) : partsArb(0, 0);
 }
@@ -109,16 +112,19 @@ function timedSnapshotArb(): fc.Arbitrary<{ readonly serverTime: number; readonl
   return serverTimeArb.chain((serverTime) => snapshotArb(serverTime).map((snapshot) => ({ serverTime, snapshot })));
 }
 
-/** A valid 200 Simulator_Response to a `message` request, for every Outcome. */
-export const messageResponseArb: fc.Arbitrary<SimulatorResponse> = fc
+/**
+ * A valid 200 Simulator_Response to a `message` request that reached the brain,
+ * for every Outcome. Replies_Left matches the snapshot's `aiReplies`, as the
+ * server sets it.
+ */
+const brainMessageResponseArb: fc.Arbitrary<SimulatorResponse> = fc
   .record({
     outcome: fc.constantFrom(...OUTCOMES),
     command: commandArb,
     language: languageArb,
-    repliesLeft: repliesLeftArb,
     timed: timedSnapshotArb(),
   })
-  .chain(({ outcome, command, language, repliesLeft, timed }) =>
+  .chain(({ outcome, command, language, timed }) =>
     partsForOutcome(outcome).map(
       ({ parts, encoding }): SimulatorResponse => ({
         kind: 'message',
@@ -129,21 +135,53 @@ export const messageResponseArb: fc.Arbitrary<SimulatorResponse> = fc
         outcome,
         deliveryOutcome: null,
         snapshot: timed.snapshot,
-        repliesLeft,
+        repliesLeft: SESSION_AI_LIMIT - timed.snapshot.aiReplies,
+        sessionLimit: false,
         serverTime: timed.serverTime,
       }),
     ),
   );
+
+/**
+ * A session limit response (Requirement 1.3): an AI_Command refused because
+ * the session used all its Gemini replies. 0 parts, no Outcome, Replies_Left 0.
+ */
+const sessionLimitResponseArb: fc.Arbitrary<SimulatorResponse> = fc
+  .record({
+    command: fc.constantFrom(...AI_COMMANDS),
+    language: languageArb,
+    timed: timedSnapshotArb(),
+  })
+  .map(
+    ({ command, language, timed }): SimulatorResponse => ({
+      kind: 'message',
+      parts: [],
+      encoding: detectEncoding(joinSms([])),
+      command,
+      language,
+      outcome: null,
+      deliveryOutcome: null,
+      snapshot: { ...timed.snapshot, aiReplies: SESSION_AI_LIMIT },
+      repliesLeft: 0,
+      sessionLimit: true,
+      serverTime: timed.serverTime,
+    }),
+  );
+
+/** A valid 200 Simulator_Response to a `message` request: mostly brain replies, sometimes the session limit. */
+export const messageResponseArb: fc.Arbitrary<SimulatorResponse> = fc.oneof(
+  { weight: 4, arbitrary: brainMessageResponseArb },
+  { weight: 1, arbitrary: sessionLimitResponseArb },
+);
 
 /** A valid 200 Simulator_Response to a `deliver` request, for every Delivery_Outcome and for none. */
 export const deliverResponseArb: fc.Arbitrary<SimulatorResponse> = fc
   .record({
     deliveryOutcome: fc.option(fc.constantFrom(...DELIVERY_OUTCOMES), { nil: null }),
     language: languageArb,
-    repliesLeft: repliesLeftArb,
     timed: timedSnapshotArb(),
   })
-  .chain(({ deliveryOutcome, language, repliesLeft, timed }) =>
+  .chain(({ deliveryOutcome, language, timed }) =>
     partsForDelivery(deliveryOutcome).map(
       ({ parts, encoding }): SimulatorResponse => ({
         kind: 'deliver',
@@ -154,7 +192,8 @@ export const deliverResponseArb: fc.Arbitrary<SimulatorResponse> = fc
         outcome: null,
         deliveryOutcome,
         snapshot: timed.snapshot,
-        repliesLeft,
+        repliesLeft: SESSION_AI_LIMIT - timed.snapshot.aiReplies,
+        sessionLimit: false,
         serverTime: timed.serverTime,
       }),
     ),
@@ -253,6 +292,7 @@ export const sessionStateArb: fc.Arbitrary<SessionState> = timedSnapshotArb().ch
     .record({
       epoch: fc.nat({ max: MAX_ARB_EPOCH }),
       repliesLeft: repliesLeftArb,
+      highlightNewSession: fc.boolean(),
       clockOffset: clockOffsetArb,
       bubbles: bubblesArb,
       drip: fc.array(dripItemArb, { maxLength: MAX_ARB_BUBBLES }),
@@ -267,6 +307,7 @@ export const sessionStateArb: fc.Arbitrary<SessionState> = timedSnapshotArb().ch
         epoch: r.epoch,
         snapshot,
         repliesLeft: r.repliesLeft,
+        highlightNewSession: r.highlightNewSession,
         clockOffset: r.clockOffset,
         bubbles: r.bubbles.bubbles,
         nextBubbleId: r.bubbles.nextBubbleId,

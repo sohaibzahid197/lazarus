@@ -1,6 +1,6 @@
 // Property-based test for hard-cap truncation of over-capacity replies.
 //
-// Oracle (independent of the production cut helpers): the first three
+// Oracle (independent of the production cut helpers): the first two
 // content parts are taken from `splitContent`; the remaining text `rest`
 // is then cut by a local re-implementation:
 //   1. hard cut = longest code-point prefix of `rest` whose UTF-16 length is
@@ -8,7 +8,7 @@
 //      in both encodings, so code units are the cost measure);
 //   2. word boundary = just after the latest space found within the last 15
 //      code units before the hard cut, otherwise the hard cut itself.
-// The final part must equal `(4/4) ` + rest.slice(0, cut) + '...'.
+// The final part must equal `(3/3) ` + rest.slice(0, cut) + '...'.
 
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
@@ -17,7 +17,7 @@ import { detectEncoding } from './encoding.js';
 import { splitContent } from './split.js';
 import { getPartLimits } from './limits.js';
 
-const PREFIX = '(4/4) ';
+const PREFIX = '(3/3) ';
 const INDICATOR = '...';
 const WINDOW = 15;
 
@@ -70,27 +70,27 @@ function oracleCut(rest: string, budget: number): number {
 // Feature: sms-message-splitter, Property 10: Truncation behavior for over-cap replies
 // Validates: Requirements 9.2, 9.3, 9.5
 describe('SMS Message Splitter — Property 10: Truncation behavior for over-cap replies', () => {
-  it('yields exactly 4 parts, ends with "...", and cuts at the expected boundary', () => {
+  it('yields exactly 3 parts, ends with "...", and cuts at the expected boundary', () => {
     fc.assert(
       fc.property(overCapacityTextArb, (text: string) => {
         const encoding = detectEncoding(text);
         const content = splitContent(text, encoding);
-        fc.pre(content.length > 4);
+        fc.pre(content.length > 3);
 
         const parts = splitSms(text);
-        expect(parts).toHaveLength(4);
+        expect(parts).toHaveLength(3);
 
-        const last = parts[3] as string;
+        const last = parts[2] as string;
         expect(last.startsWith(PREFIX)).toBe(true);
         expect(last.endsWith(INDICATOR)).toBe(true);
 
         const contentBudget = getPartLimits(encoding).multi - PREFIX.length;
-        const consumed = content.slice(0, 3).join('').length;
+        const consumed = content.slice(0, 2).join('').length;
         const rest = text.slice(consumed);
         const cut = oracleCut(rest, contentBudget - INDICATOR.length);
 
         expect(last).toBe(PREFIX + rest.slice(0, cut) + INDICATOR);
-        // Part 4 stays within the per-part limit.
+        // Part 3 stays within the per-part limit.
         expect(last.length).toBeLessThanOrEqual(getPartLimits(encoding).multi);
       }),
       { numRuns: 100 },

@@ -96,6 +96,10 @@ describe('Feature: crypt-ouija-simulator, source guards', () => {
     expect(SHIPPED.map((f) => f.rel)).toContain('src/ui/ExampleList.tsx');
   });
 
+  it('shows no TRANSLATE, "coming soon" or "jald" text (judge fixes 3.6)', () => {
+    expect(hits(SHIPPED, /TRANSLATE|coming soon|\bjald/i)).toEqual([]);
+  });
+
   it('reads process.env only in src/server/env.ts (1.6)', () => {
     const offenders = hits(
       SHIPPED.filter((f) => f.rel !== 'src/server/env.ts'),

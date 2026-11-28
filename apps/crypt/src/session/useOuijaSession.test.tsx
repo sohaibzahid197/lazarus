@@ -1,7 +1,7 @@
 // Smoke tests for useOuijaSession with fake timers, a fake clock and a mocked fetch.
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_SETTINGS } from '@lazarus/brain';
+import { SESSION_AI_LIMIT } from '../protocol/limits';
 import { emptySnapshot } from '../protocol/emptySnapshot';
 import type { SessionSnapshot } from '../protocol/snapshot.types';
 import type { SimulatorRequest, SimulatorResponse } from '../protocol/wire.types';
@@ -21,6 +21,7 @@ function reply(snapshot: SessionSnapshot, texts: readonly string[], serverTime: 
     deliveryOutcome: null,
     snapshot,
     repliesLeft: 4,
+    sessionLimit: false,
     serverTime,
   };
 }
@@ -157,7 +158,7 @@ describe('useOuijaSession', () => {
     expect(s.bubbles.map((b) => b.text)).toEqual([NEW_SESSION_TEXT]);
     expect(s.inFlight).toBeNull();
     expect(s.waitingMessage).toBeNull();
-    expect(s.repliesLeft).toBe(DEFAULT_SETTINGS.perNumberLimit);
+    expect(s.repliesLeft).toBe(SESSION_AI_LIMIT);
     await act(async () => {
       await vi.advanceTimersByTimeAsync(120_000);
     });

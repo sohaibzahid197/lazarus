@@ -13,7 +13,7 @@ describe('noteForOutcome', () => {
     expect(noteForOutcome('send-capped')).toBe(
       'No reply: daily send limit reached. Press New session to keep testing.',
     );
-    expect(noteForOutcome('stopped')).toBe('No reply.');
+    expect(noteForOutcome('stopped')).toBe('Opted out. Text START to resume.');
     expect(noteForOutcome(null)).toBe('No reply.');
   });
 

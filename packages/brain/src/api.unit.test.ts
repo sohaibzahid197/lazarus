@@ -48,13 +48,13 @@ describe('SMS Message Splitter — public API (unit)', () => {
     expect(joinSms(['(1/2) Hello'])).toBe('(1/2) Hello');
   });
 
-  it('round-trips a reply of up to 4 parts without truncation', () => {
-    const text = 'abcd '.repeat(100);
-    expect(text).toHaveLength(500);
+  it('round-trips a reply of up to 3 parts without truncation', () => {
+    const text = 'abcd '.repeat(80);
+    expect(text).toHaveLength(400);
 
     const parts = splitSms(text);
     expect(parts.length).toBeGreaterThan(1);
-    expect(parts.length).toBeLessThanOrEqual(4);
+    expect(parts.length).toBeLessThanOrEqual(3);
     expect(parts.some((p) => p.endsWith('...'))).toBe(false);
     expect(joinSms(parts)).toBe(text);
   });

@@ -239,6 +239,14 @@ p {
   font-weight: 700;
 }
 
+/* Judge fixes 3.2: at the session limit New session gets a soul-green ring.
+   Inset shadow, so the outer :focus-visible outline stays distinct. */
+.phone__button--new-session[data-highlight='true'] {
+  border-color: var(--soul);
+  box-shadow: inset 0 0 0 2px var(--soul);
+  color: var(--soul);
+}
+
 .phone__button:disabled {
   cursor: not-allowed;
   opacity: 0.5;
@@ -524,8 +532,41 @@ p {
   cursor: pointer;
 }
 
-.examples__button:hover {
+.examples__button:hover:not(:disabled) {
   border-color: var(--soul);
+}
+.examples__button:disabled {
+  color: var(--muted);
+  cursor: not-allowed;
+}
+/* Below 768px: one horizontally scrollable row above the Phone_Mock, so it
+   sits above the Compose_Field (judge fixes 3.5). Only the visual order
+   changes; the DOM and tab order stay title, Phone_Mock, examples. */
+@media (max-width: 767px) {
+  .simulator__title {
+    order: -2;
+  }
+  .examples {
+    order: -1;
+    gap: var(--s2);
+  }
+  .examples__list {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    padding-bottom: var(--s1);
+  }
+  .examples__item {
+    flex: 0 0 auto;
+    scroll-snap-align: start;
+  }
+  .examples__button {
+    width: auto;
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
 }
 
 /* ---------- Reduced motion (Requirements 14.8, 16.6) ---------- */

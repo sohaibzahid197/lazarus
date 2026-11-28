@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { SimulatorResponse } from '../protocol/wire.types';
 import { browserNowArb, responseArb, sessionStateArb } from '../test/arbitraries/session';
 import { CRYPT_PBT_OPTIONS } from '../test/pbt';
-import { REPLY_LIMIT_NOTE } from '../ui/texts';
+import { REPLY_LIMIT_NOTE, SESSION_LIMIT_NOTE } from '../ui/texts';
 import { noteForDelivery, noteForOutcome } from './outcomeNotes';
 import { sessionReducer } from './session.reducer';
 import type { SessionState } from './session.types';
@@ -27,6 +27,8 @@ const scenarioArb = fc.record({
 function expectedTexts(response: SimulatorResponse): string[] {
   const texts = response.parts.map((p) => p.text);
   if (response.kind === 'message') {
+    // Judge fix 3.2: a session limit refusal adds only its note.
+    if (response.sessionLimit) return [SESSION_LIMIT_NOTE];
     if (texts.length === 0) return [noteForOutcome(response.outcome)];
     if (response.outcome === 'rate-limited' && texts.length === 1) return [...texts, REPLY_LIMIT_NOTE];
     return texts;

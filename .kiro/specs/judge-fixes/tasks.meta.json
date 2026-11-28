@@ -1,0 +1,348 @@
+{
+  "pbtResults": {
+    "1.5 Write property tests for aiReplies round trip and bad count": {
+      "status": "passed",
+      "lastRunTimestamp": 1794833657812
+    },
+    "1.6 Write property tests for the counter model, limit gate and deliver": {
+      "status": "passed",
+      "lastRunTimestamp": 1794833927924
+    },
+    "1.7 Write a property test for the spirit swap": {
+      "status": "passed",
+      "lastRunTimestamp": 1794834029210
+    }
+  },
+  "executionHistory": {
+    "1.1 Parse and print aiReplies": [
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794815634134
+      },
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794815639199
+      },
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794815800155
+      }
+    ],
+    "1.2 Add the limit gate, counting and spirit swap in `handle.message.ts`": [
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794815634184
+      },
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794815805559
+      },
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794815967391
+      }
+    ],
+    "1.3 Satisfy the source guard without weakening it": [
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794815634211
+      },
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794815976426
+      },
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794832795438
+      }
+    ],
+    "1.4 Update existing server tests and arbitraries": [
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794815634238
+      },
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794832801516
+      },
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794833599227
+      }
+    ],
+    "1.5 Write property tests for aiReplies round trip and bad count": [
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794815634267
+      },
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794833605893
+      },
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794833787472
+      }
+    ],
+    "1.6 Write property tests for the counter model, limit gate and deliver": [
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794815634290
+      },
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794833794245
+      },
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794833946491
+      }
+    ],
+    "1.7 Write a property test for the spirit swap": [
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794815634312
+      },
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794833951904
+      },
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794834072606
+      }
+    ],
+    "2.1 Update the session reducer and texts": [
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794815634333
+      },
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794815976532
+      },
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794832796269
+      }
+    ],
+    "2.2 Update PhoneMock and RepliesLeft": [
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794815634357
+      },
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794832802699
+      },
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794833600125
+      }
+    ],
+    "2.3 Make example buttons send immediately and add the mobile example row": [
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794815634402
+      },
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794833606859
+      },
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794833789965
+      }
+    ],
+    "2.4 Remove TRANSLATE, \"coming soon\" and \"jald\" texts": [
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794815634424
+      },
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794815976574
+      },
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794832797141
+      }
+    ],
+    "2.5 Update and add client unit and e2e tests": [
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794815634444
+      },
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794834077706
+      }
+    ],
+    "3. Checkpoint: make sure all Crypt tests pass, and ask the user if questions arise.": [
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794815634468
+      }
+    ],
+    "4.1 Add explicit timeouts or fewer `numRuns`, with no assertion changes": [
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794815634492
+      },
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794815640311
+      },
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794815800244
+      }
+    ],
+    "5.1 Run `git rm --cached apps/necromancer/android/app/debug.keystore` and add the path to `.gitignore`": [
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794815634513
+      },
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794815641275
+      },
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794815801022
+      }
+    ],
+    "6.1 Run the Necromancer Jest suite and fix failures": [
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794815634537
+      },
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794832803671
+      },
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794833601134
+      }
+    ],
+    "6.2 Run the Kotlin JVM suite and fix failures": [
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794815634559
+      },
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794833607850
+      },
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794833788835
+      }
+    ],
+    "7.1 Run each suite 3 consecutive times and fix any failure, then restart the count": [
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794815634584
+      }
+    ],
+    "8.1 Append a dated \"polish: judge fixes\" section to `docs/kiro-journal.md` in its existing style": [
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794815634613
+      }
+    ],
+    "9.1 Stage only the listed paths and check the staged diff": [
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794815634637
+      }
+    ],
+    "9.2 Commit \"polish: judge fixes\" and run `git push origin main` without force": [
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794815634658
+      }
+    ],
+    "4. Fix flaky tests": [
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794815800303
+      }
+    ],
+    "5. Untrack the debug keystore": [
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794815801060
+      }
+    ],
+    "6. Fix Necromancer fallout": [
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794833788878
+      }
+    ],
+    "1. Wire the Crypt server session limit": [
+      {
+        "executionId": "fc076886-27ae-4a24-89b8-0a213ed5e646",
+        "chatSessionId": "sess_44dee5e0-a06e-491e-9a3a-043a9b8f597a",
+        "timestamp": 1794834072644
+      }
+    ]
+  }
+}

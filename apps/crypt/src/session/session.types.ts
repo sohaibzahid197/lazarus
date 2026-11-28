@@ -49,6 +49,8 @@ export interface SessionState {
   readonly epoch: number;
   readonly snapshot: SessionSnapshot;
   readonly repliesLeft: number;
+  /** True after a `sessionLimit` response until the next Session_Reset (judge fixes 3.2). */
+  readonly highlightNewSession: boolean;
   /** Server_Time minus the browser clock at the latest accepted response. */
   readonly clockOffset: number;
   readonly bubbles: readonly Bubble[];

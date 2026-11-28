@@ -7,12 +7,18 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { EXAMPLE_MESSAGES } from '../src/ui/examples';
 import { KEYPAD_KEYS, keyAccessibleName } from '../src/ui/keypadInput';
+import { SESSION_AI_LIMIT } from '../src/protocol/limits';
+import { OPTED_OUT_NOTE, SESSION_LIMIT_NOTE, repliesLeftText } from '../src/ui/texts';
 import { NO_KEY_URL } from '../playwright.config';
 
 const STEP_LIMIT = { timeout: 10_000 } as const;
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 const STOP_BANNER = 'STOP is on. Send START to get replies again.';
 const NO_REPLIES_HINT = 'No replies left in this session. Press New session to keep testing.';
+/** "Replies left: 10 of 10" (judge fixes 3.1). */
+const FULL_REPLIES = repliesLeftText(SESSION_AI_LIMIT, SESSION_AI_LIMIT);
+/** An example QUESTION: with no key it gets the Spirit_Rest_Text and uses one Gemini reply. */
+const QUESTION_EXAMPLE = 'How can I keep tomatoes fresh longer?';
 
 test.use({ baseURL: NO_KEY_URL });
 
@@ -28,15 +34,14 @@ function sendButton(page: Page): Locator {
   return phone(page).getByRole('button', { name: 'Send', exact: true });
 }
 
-/** Fills the Compose_Field from an example message (sends nothing, 2.3). */
-async function chooseExample(page: Page, text: string): Promise<void> {
+/** Clicks an example message, which sends it at once (judge fixes 3.4). */
+async function clickExample(page: Page, text: string): Promise<void> {
   await page.getByRole('region', { name: 'Try an example' }).getByRole('button', { name: text, exact: true }).click();
 }
 
 /** Sends an example message and waits until every part is shown and SENDING has ended. */
 async function sendExample(page: Page, text: string, idleState: 'ALIVE' | 'SLEEPING' = 'ALIVE'): Promise<void> {
-  await chooseExample(page, text);
-  await sendButton(page).click();
+  await clickExample(page, text);
   await expect(phone(page)).toHaveAttribute('data-state', idleState);
 }
 
@@ -55,7 +60,7 @@ test('axe finds no WCAG 2.1 A or AA violation in each Ouija_Simulator state', as
   await page.goto('/');
 
   await test.step('initial state', async () => {
-    await expect(repliesLeft(page)).toHaveText('Replies left: 5 of 5');
+    await expect(repliesLeft(page)).toHaveText(FULL_REPLIES);
     await expectNoAxeViolations(page);
   }, STEP_LIMIT);
 
@@ -68,28 +73,56 @@ test('axe finds no WCAG 2.1 A or AA violation in each Ouija_Simulator state', as
   await test.step('while STOP is on', async () => {
     await sendExample(page, 'STOP', 'SLEEPING');
     await expect(page.getByText(STOP_BANNER)).toBeVisible();
+    // Judge fixes 3.3: the grey Opted out note is part of the checked page.
+    await expect(thread(page).getByText(OPTED_OUT_NOTE, { exact: true })).toBeVisible();
     await expectNoAxeViolations(page);
   }, STEP_LIMIT);
 
   await test.step('after New session', async () => {
     await phone(page).getByRole('button', { name: 'New session', exact: true }).click();
     await expect(page.getByText(STOP_BANNER)).toHaveCount(0);
-    await expect(repliesLeft(page)).toHaveText('Replies left: 5 of 5');
+    await expect(repliesLeft(page)).toHaveText(FULL_REPLIES);
     await expectNoAxeViolations(page);
   }, STEP_LIMIT);
 });
 
-test('axe finds no violation while Replies_Left is 0 with the hint', async ({ page }) => {
+function thread(page: Page): Locator {
+  return phone(page).getByRole('list', { name: 'Messages' });
+}
+
+function newSessionButton(page: Page): Locator {
+  return phone(page).getByRole('button', { name: 'New session', exact: true });
+}
+
+test('axe finds no violation while Replies_Left is 0 and at the session limit', async ({ page }) => {
   await page.goto('/');
-  for (let left = 4; left >= 0; left -= 1) {
-    await test.step(`HELP leaves ${String(left)} replies`, async () => {
-      await sendExample(page, 'HELP');
-      await expect(repliesLeft(page)).toHaveText(`Replies left: ${String(left)} of 5`);
+  for (let left = SESSION_AI_LIMIT - 1; left >= 0; left -= 1) {
+    await test.step(`a QUESTION leaves ${String(left)} replies`, async () => {
+      await sendExample(page, QUESTION_EXAMPLE);
+      await expect(repliesLeft(page)).toHaveText(repliesLeftText(left, SESSION_AI_LIMIT));
     }, STEP_LIMIT);
   }
   await test.step('Replies_Left 0 with the New session hint', async () => {
     await expect(phone(page).locator('.replies-left__hint')).toHaveText(NO_REPLIES_HINT);
+    await expect(newSessionButton(page)).not.toHaveAttribute('data-highlight', 'true');
     await expectNoAxeViolations(page);
+  }, STEP_LIMIT);
+  await test.step('one more QUESTION gets the session limit note and a highlighted New session', async () => {
+    const parts = phone(page).locator('[data-bubble-kind="part"]');
+    const before = await parts.count();
+    await sendExample(page, QUESTION_EXAMPLE);
+    await expect(thread(page).getByText(SESSION_LIMIT_NOTE, { exact: true })).toBeVisible();
+    // No fake SMS reply at the limit (design: Error Handling).
+    await expect(parts).toHaveCount(before);
+    await expect(newSessionButton(page)).toHaveAttribute('data-highlight', 'true');
+    // Soul green #39FF88 from the --soul theme token.
+    await expect(newSessionButton(page)).toHaveCSS('border-top-color', 'rgb(57, 255, 136)');
+    await expectNoAxeViolations(page);
+  }, STEP_LIMIT);
+  await test.step('New session clears the highlight and gives 10 of 10 again', async () => {
+    await newSessionButton(page).click();
+    await expect(newSessionButton(page)).not.toHaveAttribute('data-highlight', 'true');
+    await expect(repliesLeft(page)).toHaveText(FULL_REPLIES);
   }, STEP_LIMIT);
 });
 
@@ -135,7 +168,9 @@ test('Tab order follows Requirement 16.1 with a visible focus outline', async ({
 
   await page.goto('/');
   // A Message_Body in the Compose_Field enables the Send_Key, so it is a tab stop.
-  await chooseExample(page, 'HELP');
+  // Examples now send on click (judge fixes 3.4), so the body is typed instead.
+  await phone(page).getByRole('textbox', { name: 'Message' }).click();
+  await page.keyboard.type('HELP');
   await expect(sendButton(page)).toBeEnabled();
 
   await test.step('Tab walks every control in order', async () => {
@@ -242,8 +277,7 @@ test('the ember glow and pulse animate by default', async ({ page }) => {
   await page.goto('/');
   const release = await holdRequests(page);
   await test.step('SENDING has an animated ember glow', async () => {
-    await chooseExample(page, 'HELP');
-    await sendButton(page).click();
+    await clickExample(page, 'HELP');
     await expect(phone(page)).toHaveAttribute('data-state', 'SENDING');
     await expect(phone(page)).toHaveCSS('animation-name', 'ember-glow');
   }, STEP_LIMIT);
@@ -264,8 +298,7 @@ test('reduced motion stops every animation and keeps the state labels', async ({
 
   const release = await holdRequests(page);
   await test.step('SENDING: label shown, no glow animation', async () => {
-    await chooseExample(page, 'HELP');
-    await sendButton(page).click();
+    await clickExample(page, 'HELP');
     await expect(phone(page)).toHaveAttribute('data-state', 'SENDING');
     await expect(phone(page).locator('.heartbeat__label')).toHaveText('Sending…');
     expect(await longestMotion(page)).toEqual({ ms: 0, where: '' });

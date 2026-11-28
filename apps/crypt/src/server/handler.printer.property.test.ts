@@ -1,6 +1,6 @@
 // Feature: crypt-ouija-simulator, Property 15: Printed snapshots are always accepted and number-free
 import fc from 'fast-check';
-import { checkRate, DEFAULT_SETTINGS, pruneRate, REMINDER_LIMIT } from '@lazarus/brain';
+import { checkRate, pruneRate, REMINDER_LIMIT } from '@lazarus/brain';
 import { describe, expect, it } from 'vitest';
 import { isSimulatorResponse } from '../protocol/response.check';
 import type { SessionSnapshot } from '../protocol/snapshot.types';
@@ -8,6 +8,7 @@ import { aiReplyArb, messageBodyArb, SIMULATOR_DIGITS } from '../test/arbitrarie
 import { snapshotAtArb } from '../test/arbitraries/snapshot';
 import { makeHandler, post } from '../test/handlerHarness';
 import { CRYPT_PBT_OPTIONS } from '../test/pbt';
+import { SIMULATOR_SETTINGS } from './simulatorSettings';
 import { parseSnapshot } from './snapshot.parse';
 import { SIMULATOR_NUMBER } from './simulatorNumber';
 
@@ -18,8 +19,8 @@ const MISSING_ID = 'r:not-in-snapshot';
 
 /**
  * Requirement 8.7 covers states the Gateway_Pipeline can reach. One request adds at most 1 to
- * `received`, `repliesSent`, `replied` or `ignored` and at most 4 (one reply's parts) to `partsSent`
- * or `handed`, so 20 steps add at most 80 to any count. Starting every count at or below
+ * `received`, `repliesSent`, `replied` or `ignored` and at most 3 (one reply's parts) to `partsSent`
+ * or `handed`, so 20 steps add at most 60 to any count. Starting every count at or below
  * 1,000,000 − 100 keeps all printed counts under the 8.4 cap of 1,000,000, which a real day
  * under the per-IP limit never comes close to.
  */
@@ -27,17 +28,15 @@ const START_COUNT_MAX = 999_900;
 
 /**
  * Keeps only the receive times a real session can hold (8.7): replays them in order through the
- * brain's own Rate_Limiter rule and keeps the accepted ones, then prunes as the brain does after
- * the last record. A session built from emptySnapshot this way never has more than 5 times in any
- * 60-minute window, so at most 24 × 5 = 120 within the 24-hour retention. The shared snapshotArb
- * may hold 120 times bunched together, which no session reaches; one more accepted message would
- * then print 121 times.
+ * brain's own Rate_Limiter rule with SIMULATOR_SETTINGS (judge fix 1.8) and keeps the accepted
+ * ones, then prunes as the brain does after the last record. Such a session never has more than
+ * SIMULATOR_SETTINGS.perNumberLimit times in any rate window.
  */
 function reachableTimes(times: readonly number[]): readonly number[] {
-  const windowMs = DEFAULT_SETTINGS.rateWindowMinutes * MINUTE_MS;
+  const windowMs = SIMULATOR_SETTINGS.rateWindowMinutes * MINUTE_MS;
   const kept: number[] = [];
   for (const t of times) {
-    if (checkRate(kept, t, DEFAULT_SETTINGS.perNumberLimit, windowMs).accepted) kept.push(t);
+    if (checkRate(kept, t, SIMULATOR_SETTINGS.perNumberLimit, windowMs).accepted) kept.push(t);
   }
   const last = kept[kept.length - 1];
   return last === undefined ? kept : pruneRate(kept, last);

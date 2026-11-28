@@ -2,7 +2,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { emptySnapshot } from '../protocol/emptySnapshot';
-import { MAX_REQUEST_BYTES } from '../protocol/limits';
+import { MAX_REQUEST_BYTES, SESSION_AI_LIMIT } from '../protocol/limits';
 import { invalidRequestArb, messageBodyArb } from '../test/arbitraries/request';
 import { serverTimeArb, snapshotArb, snapshotViolationArb } from '../test/arbitraries/snapshot';
 import { DEFAULT_IP, makeHandler } from '../test/handlerHarness';
@@ -52,7 +52,10 @@ function kindArb(start: number): fc.Arbitrary<Kind> {
     fc
       .tuple(messageBodyArb, good)
       .map(([body, snapshot]): Kind => ({ kind: 'valid', raw: JSON.stringify({ type: 'message', body, snapshot }) })),
-    good.map((snapshot): Kind => ({ kind: 'internal', raw: JSON.stringify({ type: 'message', body: BOOM, snapshot }) })),
+    // BOOM is a QUESTION: below the session limit, so it reaches the brain and the injected fault (judge fix 1.3).
+    good
+      .map((snapshot) => ({ ...snapshot, aiReplies: Math.min(snapshot.aiReplies, SESSION_AI_LIMIT - 1) }))
+      .map((snapshot): Kind => ({ kind: 'internal', raw: JSON.stringify({ type: 'message', body: BOOM, snapshot }) })),
   );
 }
 

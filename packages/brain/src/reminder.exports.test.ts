@@ -137,7 +137,7 @@ describe('reminder entry exports (types)', () => {
     expectTypeOf<Reminder>().toBeObject();
     expectTypeOf<Reminder['text']>().toBeString();
     expectTypeOf<Reminder['handedAt']>().toEqualTypeOf<number | null>();
-    expectTypeOf<TimeExpression['kind']>().toEqualTypeOf<'clock' | 'period' | 'relative'>();
+    expectTypeOf<TimeExpression['kind']>().toEqualTypeOf<'clock' | 'period' | 'relative' | 'nearest'>();
     expectTypeOf(printTimeExpression).parameter(0).toEqualTypeOf<TimeExpression>();
   });
 

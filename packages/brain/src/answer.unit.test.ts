@@ -46,7 +46,7 @@ describe('each AiError kind returns the Try_Later_Text', () => {
 
     it(`scam: ${kind}`, async () => {
       const { client, cache, deps } = makeDeps([{ error: new AiError(kind) }]);
-      const reply = await checkScam(deps, 'You won a prize, send the code', 'en');
+      const reply = await checkScam(deps, 'Your parcel is held, click this link', 'en');
       expect(reply).toBe(FIXED_TEXTS.en.tryLater);
       expect(client.calls).toHaveLength(EXPECTED_CALLS[kind]);
       expect(cache.size()).toBe(0);
@@ -182,7 +182,7 @@ describe('each Scam_Verdict', () => {
     for (const verdict of SCAM_VERDICTS) {
       it(`${language}: model ${verdict} is printed with the localized word`, async () => {
         const { deps } = makeDeps([{ text: `${verdict}: short reason here` }]);
-        const reply = await checkScam(deps, 'You won a prize, send the code', language);
+        const reply = await checkScam(deps, 'Your parcel is held, click this link', language);
         expect(reply).toBe(`${FIXED_TEXTS[language].scamWord[verdict]}: short reason here`);
       });
     }
@@ -191,7 +191,7 @@ describe('each Scam_Verdict', () => {
   it('a verdict without a Reason uses the fixed Reason', async () => {
     const { deps } = makeDeps([{ text: 'SAFE:' }]);
     const reply = await checkScam(deps, 'Your parcel arrives today', 'en');
-    expect(reply).toBe(`SAFE: ${FIXED_TEXTS.en.scamReason.SAFE}`);
+    expect(reply).toBe(`LOOKS SAFE: ${FIXED_TEXTS.en.scamReason.SAFE}`);
   });
 
   it('unparseable output gives UNSURE with the unparseable Reason', async () => {
@@ -248,11 +248,11 @@ describe('host-supplied cache stub', () => {
   it('receives every read and write of a scam check', async () => {
     const stub = createStubCache();
     const { deps } = makeDeps([{ text: 'SCAM: asks for your code' }], stub);
-    const key = buildCacheKey('scam', 'en', 'Send me your OTP');
+    const key = buildCacheKey('scam', 'en', 'Your account is blocked, click this link');
 
-    const reply = await checkScam(deps, 'Send me your OTP', 'en');
+    const reply = await checkScam(deps, 'Your account is blocked, click this link', 'en');
 
-    expect(reply).toBe('SCAM: asks for your code');
+    expect(reply).toBe('LIKELY SCAM: asks for your code');
     expect(stub.calls).toEqual([
       { op: 'get', key, time: START },
       { op: 'set', key, value: reply, time: START + CACHE_TTL_MS },
@@ -276,7 +276,7 @@ describe('throwing collaborators', () => {
       throwing,
     );
     expect(await answerQuestion(deps, 'When to sow wheat?', 'en')).toBe('Sow in November.');
-    expect(await checkScam(deps, 'Send me your OTP', 'en')).toBe('SCAM: asks for your code');
+    expect(await checkScam(deps, 'Your account is blocked, click this link', 'en')).toBe('LIKELY SCAM: asks for your code');
     expect(client.calls).toHaveLength(2);
   });
 

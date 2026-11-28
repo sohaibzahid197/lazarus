@@ -13,6 +13,7 @@ import {
   type SendReport,
 } from '@lazarus/brain';
 import { describe, expect, it } from 'vitest';
+import { MAX_REPLY_PARTS, SESSION_AI_LIMIT } from '../protocol/limits';
 import type { SessionSnapshot } from '../protocol/snapshot.types';
 import type { SimulatorResponse } from '../protocol/wire.types';
 import { remindersArb, snapshotAtArb } from '../test/arbitraries/snapshot';
@@ -54,7 +55,8 @@ function reference(
     kind,
     texts: texts.map((t) => clean(t, secrets)),
     deliveryOutcome: o,
-    snapshot: cleanSnapshot(printSnapshot(s, SIMULATOR_NUMBER), secrets),
+    // A delivery never uses Gemini: the count passes through (judge fix 1.6).
+    snapshot: cleanSnapshot(printSnapshot(s, SIMULATOR_NUMBER, parsed.aiReplies), secrets),
   });
   const r = state.reminders.status === 'ok' ? state.reminders.reminders.find((x) => x.id === reminderId) : undefined;
   if (r === undefined) return out('absent', state, [], null);
@@ -111,7 +113,7 @@ const deliverCaseArb = snapshotAtArb.chain(({ serverTime, snapshot: raw }) =>
 
 describe('Deliver handling equals the brain composition', () => {
   /**
-   * **Validates: Requirements 13.4, 13.5, 13.6**
+   * **Validates: Requirements 13.4, 13.5, 13.6; judge fixes 1.6, 1.7**
    */
   it('Feature: crypt-ouija-simulator, Property 18: Deliver handling equals the brain composition', async () => {
     await fc.assert(
@@ -129,6 +131,10 @@ describe('Deliver handling equals the brain composition', () => {
         expect(got.parts.map((p) => p.text)).toEqual(expected.texts);
         expect(got.deliveryOutcome).toBe(expected.deliveryOutcome);
         expect(got.snapshot).toEqual(expected.snapshot);
+        // Judge fixes 1.6, 1.7: a delivery keeps the Gemini reply count and Replies_Left.
+        expect(got.snapshot.aiReplies).toBe(snapshot.aiReplies);
+        expect(got.repliesLeft).toBe(SESSION_AI_LIMIT - snapshot.aiReplies);
+        expect(got.sessionLimit).toBe(false);
 
         const reminder = snapshot.reminders.find((r) => r.id === reminderId);
         if (expected.kind === 'absent' || expected.kind === 'wait') {
@@ -147,7 +153,7 @@ describe('Deliver handling equals the brain composition', () => {
             expect(got.deliveryOutcome).not.toBe('reminder-sent');
           } else {
             expect(got.parts.length).toBeGreaterThanOrEqual(1);
-            expect(got.parts.length).toBeLessThanOrEqual(4);
+            expect(got.parts.length).toBeLessThanOrEqual(MAX_REPLY_PARTS);
             expect(got.deliveryOutcome).toBe('reminder-sent');
           }
         }

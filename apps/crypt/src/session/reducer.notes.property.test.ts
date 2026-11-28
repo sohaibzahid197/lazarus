@@ -9,7 +9,10 @@ import { sessionReducer } from './session.reducer';
 
 // Expected texts copied literally from Requirements 11.6 and 13.11, so the test
 // does not depend on outcomeNotes.ts.
-function expectedMessageNote(outcome: Outcome | null): string {
+function expectedMessageNote(outcome: Outcome | null, sessionLimit: boolean): string {
+  // Judge fixes 3.2 and 3.3.
+  if (sessionLimit) return 'The spirits are tired. Press New session to ask more.';
+  if (outcome === 'stopped') return 'Opted out. Text START to resume.';
   if (outcome === 'ignored-stopped') return 'No reply: this number texted STOP. Send START to get replies again.';
   if (outcome === 'rate-limited') return 'No reply: reply limit for this number reached. Press New session to keep testing.';
   if (outcome === 'send-capped') return 'No reply: daily send limit reached. Press New session to keep testing.';
@@ -29,7 +32,7 @@ function expectedDeliveryNote(outcome: DeliveryOutcome): string {
 const zeroPartArb: fc.Arbitrary<{ readonly response: SimulatorResponse; readonly expected: string }> = fc.oneof(
   messageResponseArb
     .filter((r) => r.parts.length === 0)
-    .map((response) => ({ response, expected: expectedMessageNote(response.outcome) })),
+    .map((response) => ({ response, expected: expectedMessageNote(response.outcome, response.sessionLimit) })),
   deliverResponseArb
     .filter((r) => r.parts.length === 0 && r.deliveryOutcome !== null)
     .map((response) => ({

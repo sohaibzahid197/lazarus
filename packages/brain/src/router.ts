@@ -2,10 +2,12 @@ import { ALIAS_TABLE } from './aliases.js';
 import { detectLanguage } from './language.js';
 import { normalizeMessage } from './normalize.js';
 import type { Command, Language, RoutedCommand } from './router.types.js';
-import { trailingPunctuationRegex } from './stopAliases.js';
+import { stopWordRule, trailingPunctuationRegex } from './stopAliases.js';
 
 const TRAILING_PUNCT = trailingPunctuationRegex();
 const ARG_REQUIRED: ReadonlySet<Command> = new Set<Command>(['SCAM', 'REMIND', 'TRANSLATE']);
+/** Emoji code points (pictographs, skin tones, ZWJ, variation selector, keycap, flags). */
+const EMOJI = /[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}\u200D\uFE0F\u20E3]/gu;
 /** One token of 1 to 3 ASCII or Extended Arabic-Indic digits. */
 const SLOT_TOKEN = /^[0-9\u06F0-\u06F9]{1,3}$/;
 
@@ -24,13 +26,37 @@ function strictForm(
   return SLOT_TOKEN.test(rest) ? { command, argument: rest, language, argumentMissing: false } : question;
 }
 
-/** Classify an SMS body into one command. Total, pure, decides on the first token only. */
+/** First word with its emoji removed, and the rest; an emoji-only first word is skipped. */
+function firstWord(text: string): { token: string; rest: string } {
+  let remaining = text;
+  for (;;) {
+    const space = remaining.indexOf(' ');
+    const raw = space === -1 ? remaining : remaining.slice(0, space);
+    const rest = space === -1 ? '' : remaining.slice(space + 1);
+    const token = raw.replace(EMOJI, '');
+    if (token !== '' || rest === '') return { token, rest };
+    remaining = rest;
+  }
+}
+
+/**
+ * Classify an SMS body into one command. Total and pure. A short message with
+ * a STOP word anywhere is STOP (stopWordRule); otherwise it decides on the
+ * first word, with emoji removed.
+ */
 export function routeCommand(input: string): RoutedCommand {
   const text = normalizeMessage(input);
   const language = detectLanguage(input);
-  const space = text.indexOf(' ');
-  const token = space === -1 ? text : text.slice(0, space);
-  const rest = space === -1 ? '' : text.slice(space + 1);
+  const routed = routeFirstWord(text, language);
+  if (routed.command !== 'STOP' && stopWordRule(text)) {
+    return { command: 'STOP', argument: text, language, argumentMissing: false };
+  }
+  return routed;
+}
+
+/** Routing by the first word only (Requirements 1, 2, 3 of the router spec). */
+function routeFirstWord(text: string, language: Language): RoutedCommand {
+  const { token, rest } = firstWord(text);
   const keyword = token.replace(TRAILING_PUNCT, '').toLowerCase();
   const command = ALIAS_TABLE.get(keyword);
   if (command === undefined) {

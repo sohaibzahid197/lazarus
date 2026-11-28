@@ -59,17 +59,17 @@ describe('SMS Message Splitter — splitting (unit)', () => {
 
   // --- regression: final chunk that fits is not word-boundary-cut --------
 
-  it('keeps a fitting final chunk whole so the reply stays within 4 parts', () => {
-    // 3 full parts (441) + a 147-unit tail with a space inside the last 15.
-    const text = 'a'.repeat(441) + 'a'.repeat(132) + ' ' + 'a'.repeat(14);
-    expect(text).toHaveLength(588);
+  it('keeps a fitting final chunk whole so the reply stays within 3 parts', () => {
+    // 2 full parts (294) + a 147-unit tail with a space inside the last 15.
+    const text = 'a'.repeat(294) + 'a'.repeat(132) + ' ' + 'a'.repeat(14);
+    expect(text).toHaveLength(441);
 
     const content = splitContent(text, 'GSM-7');
-    expect(content).toHaveLength(4);
+    expect(content).toHaveLength(3);
     expect(content.join('')).toBe(text);
 
     const sms = splitSms(text);
-    expect(sms).toHaveLength(4);
+    expect(sms).toHaveLength(3);
     for (const part of sms) {
       expect(part).not.toContain('...');
     }

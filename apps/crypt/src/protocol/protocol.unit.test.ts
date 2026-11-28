@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptySnapshot } from './emptySnapshot';
+import { MAX_REPLY_PARTS, SESSION_AI_LIMIT } from './limits';
 import { isSimulatorResponse } from './response.check';
 import type { SimulatorResponse } from './wire.types';
 
@@ -17,7 +18,8 @@ function designExample(): SimulatorResponse {
     outcome: 'replied',
     deliveryOutcome: null,
     snapshot: emptySnapshot(NEW_YEAR_UTC),
-    repliesLeft: 4,
+    repliesLeft: SESSION_AI_LIMIT,
+    sessionLimit: false,
     serverTime: NEW_YEAR_UTC,
   };
 }
@@ -38,6 +40,7 @@ describe('emptySnapshot', () => {
         handed: 0,
       },
       reminders: [],
+      aiReplies: 0,
     });
   });
 
@@ -53,9 +56,14 @@ describe('isSimulatorResponse', () => {
     expect(isSimulatorResponse(designExample())).toBe(true);
   });
 
-  it('rejects 5 parts', () => {
+  it('accepts 3 parts, the brain MAX_PARTS', () => {
     const part = { text: 'x', units: 1, limit: 153 };
-    const value = { ...designExample(), parts: [part, part, part, part, part] };
+    const value = { ...designExample(), parts: Array.from({ length: MAX_REPLY_PARTS }, () => part) };
+    expect(isSimulatorResponse(value)).toBe(true);
+  });
+  it('rejects 4 parts, one above MAX_REPLY_PARTS', () => {
+    const part = { text: 'x', units: 1, limit: 153 };
+    const value = { ...designExample(), parts: [part, part, part, part] };
     expect(isSimulatorResponse(value)).toBe(false);
   });
 
@@ -63,8 +71,18 @@ describe('isSimulatorResponse', () => {
     expect(isSimulatorResponse({ ...designExample(), repliesLeft: 2.5 })).toBe(false);
   });
 
-  it('rejects repliesLeft 6, above DEFAULT_SETTINGS.perNumberLimit', () => {
-    expect(isSimulatorResponse({ ...designExample(), repliesLeft: 6 })).toBe(false);
+  it('accepts repliesLeft 0 to SESSION_AI_LIMIT and rejects SESSION_AI_LIMIT + 1', () => {
+    expect(isSimulatorResponse({ ...designExample(), repliesLeft: 0 })).toBe(true);
+    expect(isSimulatorResponse({ ...designExample(), repliesLeft: SESSION_AI_LIMIT })).toBe(true);
+    expect(isSimulatorResponse({ ...designExample(), repliesLeft: SESSION_AI_LIMIT + 1 })).toBe(false);
+  });
+  it('accepts a session limit response and rejects a missing or non-boolean sessionLimit', () => {
+    const limit = { ...designExample(), parts: [], outcome: null, repliesLeft: 0, sessionLimit: true };
+    expect(isSimulatorResponse(limit)).toBe(true);
+    const missing: Record<string, unknown> = { ...designExample() };
+    delete missing.sessionLimit;
+    expect(isSimulatorResponse(missing)).toBe(false);
+    expect(isSimulatorResponse({ ...designExample(), sessionLimit: 'false' })).toBe(false);
   });
 
   it('rejects a missing snapshot', () => {

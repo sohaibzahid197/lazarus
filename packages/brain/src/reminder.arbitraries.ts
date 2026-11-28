@@ -32,6 +32,7 @@ const dayWordArb: fc.Arbitrary<DayWord | null> = fc.constantFrom<DayWord | null>
   null,
   'today',
   'tomorrow',
+  'dayAfter',
 );
 const DAY_PERIODS: readonly DayPeriod[] = ['morning', 'evening', 'night'];
 const DURATION_UNITS: readonly DurationUnit[] = ['minute', 'hour', 'day'];
@@ -76,12 +77,21 @@ const relative: fc.Arbitrary<TimeExpression> = fc.record({
   unit: fc.constantFrom(...DURATION_UNITS),
 });
 
+/** `9 baje` with no am, pm or Day_Period. */
+const nearestHour: fc.Arbitrary<TimeExpression> = fc.record({
+  kind: fc.constant('nearest' as const),
+  day: dayWordArb,
+  hour: fc.integer({ min: 1, max: 12 }),
+  minute: minuteArb,
+});
+
 /** Any valid Time_Expression: exactly the values the Time_Parser can return. */
 export const timeExpression: fc.Arbitrary<TimeExpression> = fc.oneof(
   plainClock,
   periodClock,
   periodAlone,
   relative,
+  nearestHour,
 );
 
 // ---------------------------------------------------------------------------
@@ -131,9 +141,9 @@ export const reminderText: fc.Arbitrary<string> = fc
  */
 const RESERVED_FIRST_TOKENS: ReadonlySet<string> = new Set([
   // Filler_Words
-  'at', 'ko', 'baje', 'کو', 'بجے',
+  'at', 'ko', 'baje', 'bajay', 'bajey', 'کو', 'بجے', 'oclock', "o'clock",
   // Day_Words
-  'today', 'aaj', 'آج', 'tomorrow', 'kal', 'کل',
+  'today', 'aaj', 'آج', 'tomorrow', 'kal', 'کل', 'parson', 'parso', 'parsoon', 'parsun', 'پرسوں',
   // Day_Periods
   'morning', 'subah', 'صبح', 'evening', 'shaam', 'شام', 'night', 'raat', 'رات',
   'am', 'pm',

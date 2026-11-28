@@ -5,9 +5,9 @@
 // UCS-2 (UTF-16) messages are denser per code unit — 70 for a single SMS,
 // 67 per multi-part — because each character takes 16 bits instead of 7.
 //
-// A reply is hard-capped at 4 parts so SMS stays cheap and readable; when
+// A reply is hard-capped at 3 parts so SMS stays cheap and readable; when
 // the content would exceed it the splitter truncates and appends the
-// `...` indicator rather than sending a fifth part.
+// `...` indicator rather than sending a fourth part.
 
 import type { SmsEncoding } from './encoding.js';
 
@@ -41,7 +41,7 @@ export const WORD_BOUNDARY_WINDOW = 15;
 /**
  * Hard cap on the number of SMS parts a single reply may produce.
  */
-export const MAX_PARTS = 4;
+export const MAX_PARTS = 3;
 
 /**
  * Truncation indicator appended to the final part when a reply exceeds

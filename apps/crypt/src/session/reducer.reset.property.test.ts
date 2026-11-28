@@ -1,8 +1,8 @@
 // Feature: crypt-ouija-simulator, Property 37: Session_Reset clears everything but the note
 import fc from 'fast-check';
-import { DEFAULT_SETTINGS } from '@lazarus/brain';
 import { describe, expect, it } from 'vitest';
 import { emptySnapshot } from '../protocol/emptySnapshot';
+import { SESSION_AI_LIMIT } from '../protocol/limits';
 import { browserNowArb, sessionStateArb } from '../test/arbitraries/session';
 import { CRYPT_PBT_OPTIONS } from '../test/pbt';
 import { NEW_SESSION_TEXT, SESSION_RESET_TEXT } from '../ui/texts';
@@ -39,8 +39,9 @@ describe('Session_Reset', () => {
         expect(next.epoch).toBe(state.epoch + 1);
         // (a) empty Session_Snapshot (8.5).
         expect(next.snapshot).toEqual(emptySnapshot(nowMs));
-        // (i) Replies_Left back to the brain limit.
-        expect(next.repliesLeft).toBe(DEFAULT_SETTINGS.perNumberLimit);
+        // (i) Replies_Left back to SESSION_AI_LIMIT and no New session highlight.
+        expect(next.repliesLeft).toBe(SESSION_AI_LIMIT);
+        expect(next.highlightNewSession).toBe(false);
         // (b) no request in flight or waiting message.
         expect(next.inFlight).toBeNull();
         expect(next.waitingMessage).toBeNull();

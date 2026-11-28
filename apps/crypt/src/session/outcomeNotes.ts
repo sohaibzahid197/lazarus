@@ -1,9 +1,12 @@
 // Status_Notes for responses with 0 parts (Requirements 11.6 and 13.11).
 import type { DeliveryOutcome, Outcome } from '@lazarus/brain';
+import { OPTED_OUT_NOTE } from '../ui/texts';
 
-/** Note for a 0-part `message` response (Requirement 11.6). */
+/** Note for a 0-part `message` response (Requirement 11.6; judge fixes 3.3 for `stopped`). */
 export function noteForOutcome(outcome: Outcome | null): string {
   switch (outcome) {
+    case 'stopped':
+      return OPTED_OUT_NOTE;
     case 'ignored-stopped':
       return 'No reply: this number texted STOP. Send START to get replies again.';
     case 'rate-limited':

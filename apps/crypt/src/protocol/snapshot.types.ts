@@ -27,4 +27,6 @@ export interface SessionSnapshot {
   readonly slowDownAt: number | null;
   readonly counters: SnapshotCounters;
   readonly reminders: readonly SnapshotReminder[]; // 0..5
+  /** Gemini replies used in this session, 0..SESSION_AI_LIMIT (judge fix). */
+  readonly aiReplies: number;
 }

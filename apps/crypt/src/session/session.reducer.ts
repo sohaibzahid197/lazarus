@@ -1,14 +1,17 @@
 // Pure reducer of the Ouija_Simulator Session_State (design section 4).
 // No browser API, timer, fetch or src/server import: effects live in useOuijaSession.
-import { DEFAULT_SETTINGS, GATEWAY_TEXTS } from '@lazarus/brain';
+import { GATEWAY_TEXTS } from '@lazarus/brain';
 import type { Language } from '@lazarus/brain';
 import { emptySnapshot } from '../protocol/emptySnapshot';
+import { SESSION_AI_LIMIT } from '../protocol/limits';
 import type { SessionSnapshot } from '../protocol/snapshot.types';
 import type { SimulatorResponse } from '../protocol/wire.types';
 import {
   CONNECTION_ERROR_TEXT,
   NEW_SESSION_TEXT,
+  OPTED_OUT_NOTE,
   REPLY_LIMIT_NOTE,
+  SESSION_LIMIT_NOTE,
   SESSION_RESET_TEXT,
   type PhoneStateName,
 } from '../ui/texts';
@@ -38,7 +41,8 @@ export function initialSession(nowMs: number): SessionState {
   return {
     epoch: 0,
     snapshot: emptySnapshot(nowMs),
-    repliesLeft: DEFAULT_SETTINGS.perNumberLimit,
+    repliesLeft: SESSION_AI_LIMIT,
+    highlightNewSession: false,
     clockOffset: 0,
     bubbles: [],
     nextBubbleId: 1,
@@ -56,7 +60,8 @@ export function resetSession(state: SessionState, nowMs: number, note: string): 
   return {
     epoch: state.epoch + 1,
     snapshot: emptySnapshot(nowMs),
-    repliesLeft: DEFAULT_SETTINGS.perNumberLimit,
+    repliesLeft: SESSION_AI_LIMIT,
+    highlightNewSession: false,
     clockOffset: state.clockOffset,
     bubbles: [{ id: state.nextBubbleId, kind: 'note', text: note }],
     nextBubbleId: state.nextBubbleId + 1,
@@ -98,6 +103,8 @@ function partItems(response: SimulatorResponse): DripItem[] {
 }
 
 function messageItems(response: SimulatorResponse): DripItem[] {
+  // Judge fixes 3.2: a session-limit refusal gets its note only, never a fake SMS.
+  if (response.sessionLimit) return [{ kind: 'note', text: SESSION_LIMIT_NOTE }];
   if (response.parts.length === 0) {
     return [{ kind: 'note', text: noteForOutcome(response.outcome) }];
   }
@@ -105,6 +112,8 @@ function messageItems(response: SimulatorResponse): DripItem[] {
   if (response.outcome === 'rate-limited' && response.parts.length === 1) {
     items.push({ kind: 'note', text: REPLY_LIMIT_NOTE });
   }
+  // Judge fixes 3.3: a STOP confirmation SMS is followed by the opted-out note.
+  if (response.outcome === 'stopped') items.push({ kind: 'note', text: OPTED_OUT_NOTE });
   return items;
 }
 
@@ -152,6 +161,7 @@ function applyResponse(
     ...state,
     snapshot,
     repliesLeft: response.repliesLeft,
+    highlightNewSession: state.highlightNewSession || (request === 'message' && response.sessionLimit),
     clockOffset,
     inFlight: null,
     waitingMessage: request === 'message' ? null : state.waitingMessage,

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptySnapshot } from '../protocol/emptySnapshot';
+import { SESSION_AI_LIMIT } from '../protocol/limits';
 import type { SimulatorRequest, SimulatorResponse } from '../protocol/wire.types';
 import { OUIJA_URL, REQUEST_TIMEOUT_MS, postOuija, type ApiEnv } from './api';
 
@@ -23,6 +24,7 @@ function validResponse(): SimulatorResponse {
     deliveryOutcome: null,
     snapshot: emptySnapshot(NOW),
     repliesLeft: 4,
+    sessionLimit: false,
     serverTime: NOW,
   };
 }
@@ -164,7 +166,7 @@ describe('postOuija', () => {
 
   it('maps a 200 with an invalid body, and other statuses, to failed', async () => {
     const cases: [number, unknown][] = [
-      [200, { ...validResponse(), repliesLeft: 6 }],
+      [200, { ...validResponse(), repliesLeft: SESSION_AI_LIMIT + 1 }],
       [200, 'not a response'],
       [500, { error: 'internal' }],
       [413, { error: 'body-too-large' }],

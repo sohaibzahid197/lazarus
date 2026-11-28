@@ -32,7 +32,11 @@ const DEFAULT_PERIOD_TIME: Readonly<Record<DayPeriod, readonly [number, number]>
   night: [21, 0],
 };
 
-type WallExpression = Exclude<TimeExpression, { kind: 'relative' }>;
+type WallExpression = Extract<TimeExpression, { kind: 'clock' | 'period' }>;
+type NearestExpression = Extract<TimeExpression, { kind: 'nearest' }>;
+
+/** Days after today for each Day_Word. */
+const DAY_SHIFT = { today: 0, tomorrow: 1, dayAfter: 2 } as const;
 
 const TOO_FAR: ResolveResult = { ok: false, error: 'too-far' };
 const PAST: ResolveResult = { ok: false, error: 'past' };
@@ -54,9 +58,26 @@ function resolveRelative(amount: number, unit: DurationUnit, receivedAt: number)
 /** Clock_Time or Day_Period on the Pakistan_Time day chosen by the Day_Word (3.2–3.4). */
 function resolveWall(expr: WallExpression, receivedAt: number): ResolveResult {
   const today = pkDayStart(receivedAt) + wallClockOffset(expr);
-  if (expr.day === 'tomorrow') return { ok: true, dueAt: today + DAY_MS };
+  if (expr.day === 'tomorrow' || expr.day === 'dayAfter') {
+    return { ok: true, dueAt: today + DAY_SHIFT[expr.day] * DAY_MS };
+  }
   if (expr.day === 'today') return today > receivedAt ? { ok: true, dueAt: today } : PAST;
   return { ok: true, dueAt: today > receivedAt ? today : today + DAY_MS };
+}
+
+/**
+ * `9 baje`: the first of 9:00 and 21:00 after the receive time (today, else
+ * 9:00 tomorrow). With `today` only today's times count; with `tomorrow` or
+ * `dayAfter` it is the morning time on that day.
+ */
+function resolveNearest(expr: NearestExpression, receivedAt: number): ResolveResult {
+  const morning = pkDayStart(receivedAt) + (expr.hour % 12) * HOUR_MS + expr.minute * MINUTE_MS;
+  if (expr.day === 'tomorrow' || expr.day === 'dayAfter') {
+    return { ok: true, dueAt: morning + DAY_SHIFT[expr.day] * DAY_MS };
+  }
+  const candidates = expr.day === 'today' ? [morning, morning + 12 * HOUR_MS] : [morning, morning + 12 * HOUR_MS, morning + DAY_MS];
+  const next = candidates.find((t) => t > receivedAt);
+  return next === undefined ? PAST : { ok: true, dueAt: next };
 }
 
 /** Reject any Due_Time more than the Reminder_Horizon after the receive time (3.7). */
@@ -70,6 +91,8 @@ export function resolveDueTime(expr: TimeExpression, receivedAt: number): Resolv
   const result =
     expr.kind === 'relative'
       ? resolveRelative(expr.amount, expr.unit, receivedAt)
-      : resolveWall(expr, receivedAt);
+      : expr.kind === 'nearest'
+        ? resolveNearest(expr, receivedAt)
+        : resolveWall(expr, receivedAt);
   return withinHorizon(result, receivedAt);
 }

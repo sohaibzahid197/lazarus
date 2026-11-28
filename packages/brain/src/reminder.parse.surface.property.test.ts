@@ -24,6 +24,8 @@ const wsRun = fc.string({ unit: fc.constantFrom(...WS_UNITS), minLength: 1, maxL
  */
 function fillerGaps(expr: TimeExpression, tokenCount: number): readonly number[] {
   if (expr.kind === 'relative') return [0, tokenCount];
+  // `9 oclock` is one unit: no Filler_Word between the hour and `oclock`.
+  if (expr.kind === 'nearest') return Array.from({ length: tokenCount + 1 }, (_, i) => i).filter((i) => i !== tokenCount - 1);
   return Array.from({ length: tokenCount + 1 }, (_, i) => i);
 }
 

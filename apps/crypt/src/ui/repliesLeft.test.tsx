@@ -5,12 +5,13 @@
 import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_SETTINGS, GATEWAY_TEXTS, type Outcome } from '@lazarus/brain';
+import { GATEWAY_TEXTS, type Outcome } from '@lazarus/brain';
 import { emptySnapshot } from '../protocol/emptySnapshot';
+import { SESSION_AI_LIMIT } from '../protocol/limits';
 import type { SessionSnapshot } from '../protocol/snapshot.types';
 import type { SimulatorRequest, SimulatorResponse } from '../protocol/wire.types';
 import { OuijaSimulator } from './OuijaSimulator';
-import { NEW_SESSION_TEXT, NO_REPLIES_LEFT_HINT, REPLY_LIMIT_NOTE } from './texts';
+import { NEW_SESSION_TEXT, NO_REPLIES_LEFT_HINT, REPLY_LIMIT_NOTE, SESSION_LIMIT_NOTE } from './texts';
 
 const T0 = 1_767_225_600_000;
 const HELP_TEXT = 'Lazarus: text any question.';
@@ -49,6 +50,7 @@ function reply(
   repliesLeft: number,
   outcome: Outcome = 'replied',
   snapshot: SessionSnapshot = emptySnapshot(T0),
+  sessionLimit = false,
 ): SimulatorResponse {
   return {
     kind: 'message',
@@ -60,6 +62,7 @@ function reply(
     deliveryOutcome: null,
     snapshot,
     repliesLeft,
+    sessionLimit,
     serverTime: T0,
   };
 }
@@ -147,10 +150,10 @@ describe('Replies_Left_Indicator and hint', () => {
     vi.useRealTimers();
   });
 
-  it('starts at 5 of 5 with no hint and no announcement', () => {
+  it('starts at 10 of 10 with no hint and no announcement', () => {
     render(<OuijaSimulator />);
-    expect(DEFAULT_SETTINGS.perNumberLimit).toBe(5);
-    expect(indicator()).toBe('Replies left: 5 of 5');
+    expect(SESSION_AI_LIMIT).toBe(10);
+    expect(indicator()).toBe('Replies left: 10 of 10');
     expect(hint()).toBeNull();
     expect(repliesAnnouncements()).toEqual([]);
   });
@@ -162,16 +165,16 @@ describe('Replies_Left_Indicator and hint', () => {
       f.respond(reply(HELP_TEXT, n));
       await flush();
       // Indicator and hint change together, as soon as the response is accepted.
-      expect(indicator()).toBe(`Replies left: ${String(n)} of 5`);
+      expect(indicator()).toBe(`Replies left: ${String(n)} of 10`);
       expect(hint()).toBe(n === 0 ? NO_REPLIES_LEFT_HINT : null);
       await advance(1_600);
     }
     expect(repliesAnnouncements()).toEqual([
-      'Replies left: 4 of 5',
-      'Replies left: 3 of 5',
-      'Replies left: 2 of 5',
-      'Replies left: 1 of 5',
-      `Replies left: 0 of 5. ${NO_REPLIES_LEFT_HINT}`,
+      'Replies left: 4 of 10',
+      'Replies left: 3 of 10',
+      'Replies left: 2 of 10',
+      'Replies left: 1 of 10',
+      `Replies left: 0 of 10. ${NO_REPLIES_LEFT_HINT}`,
     ]);
   });
 
@@ -180,8 +183,8 @@ describe('Replies_Left_Indicator and hint', () => {
     await exchange(user, f, reply(HELP_TEXT, 4));
     await exchange(user, f, reply(HELP_TEXT, 4));
     expect(f.calls).toHaveLength(2);
-    expect(indicator()).toBe('Replies left: 4 of 5');
-    expect(repliesAnnouncements()).toEqual(['Replies left: 4 of 5']);
+    expect(indicator()).toBe('Replies left: 4 of 10');
+    expect(repliesAnnouncements()).toEqual(['Replies left: 4 of 10']);
   });
 
   it('a 1-part rate-limited reply shows the Slow_Down_Text, then the reply-limit note 700 to 800 ms later', async () => {
@@ -192,17 +195,17 @@ describe('Replies_Left_Indicator and hint', () => {
     await flush();
 
     expect(bubbleTexts()).toEqual(['HELP', slowDown]);
-    expect(indicator()).toBe('Replies left: 0 of 5');
+    expect(indicator()).toBe('Replies left: 0 of 10');
     expect(hint()).toBe(NO_REPLIES_LEFT_HINT);
 
     await advance(699);
     expect(bubbleTexts()).not.toContain(REPLY_LIMIT_NOTE);
     await advance(101);
     expect(bubbleTexts()).toEqual(['HELP', slowDown, REPLY_LIMIT_NOTE]);
-    expect(repliesAnnouncements()).toEqual([`Replies left: 0 of 5. ${NO_REPLIES_LEFT_HINT}`]);
+    expect(repliesAnnouncements()).toEqual([`Replies left: 0 of 10. ${NO_REPLIES_LEFT_HINT}`]);
   });
 
-  it('New session resets the indicator to 5 of 5, hides the hint and announces the change', async () => {
+  it('New session resets the indicator to 10 of 10, hides the hint and announces the change', async () => {
     render(<OuijaSimulator />);
     await exchange(user, f, reply(HELP_TEXT, 0));
     expect(hint()).toBe(NO_REPLIES_LEFT_HINT);
@@ -211,11 +214,69 @@ describe('Replies_Left_Indicator and hint', () => {
     await flush();
 
     expect(f.calls).toHaveLength(1);
-    expect(indicator()).toBe('Replies left: 5 of 5');
+    expect(indicator()).toBe('Replies left: 10 of 10');
     expect(hint()).toBeNull();
     expect(within(screen.getByRole('list', { name: 'Messages' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
       NEW_SESSION_TEXT,
     ]);
-    expect(repliesAnnouncements()).toEqual([`Replies left: 0 of 5. ${NO_REPLIES_LEFT_HINT}`, 'Replies left: 5 of 5']);
+    expect(repliesAnnouncements()).toEqual([`Replies left: 0 of 10. ${NO_REPLIES_LEFT_HINT}`, 'Replies left: 10 of 10']);
+  });
+});
+
+describe('New session highlight (judge fixes 3.2)', () => {
+  let user: UserEvent;
+  let f: FetchStub;
+
+  beforeEach(() => {
+    vi.useFakeTimers({ now: T0, toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
+    f = stubFetch();
+    vi.stubGlobal('jest', {
+      advanceTimersByTime: (ms: number) => {
+        vi.advanceTimersByTime(ms);
+      },
+    });
+    user = userEvent.setup({
+      advanceTimers: (ms) => {
+        vi.advanceTimersByTime(ms);
+      },
+    });
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  function newSessionButton(): HTMLElement {
+    return screen.getByRole('button', { name: 'New session' });
+  }
+
+  function sessionLimitReply(): SimulatorResponse {
+    return { ...reply(HELP_TEXT, 0, 'replied', emptySnapshot(T0), true), parts: [] };
+  }
+
+  it('is not highlighted at start or after an ordinary reply', async () => {
+    render(<OuijaSimulator />);
+    expect(newSessionButton().getAttribute('data-highlight')).toBeNull();
+    await exchange(user, f, reply(HELP_TEXT, 4));
+    expect(newSessionButton().getAttribute('data-highlight')).toBeNull();
+    expect(newSessionButton().getAttribute('aria-describedby')).toBeNull();
+  });
+
+  it('is highlighted after a sessionLimit response and cleared by New session', async () => {
+    render(<OuijaSimulator />);
+    await exchange(user, f, sessionLimitReply());
+    expect(bubbleTexts()).toContain(SESSION_LIMIT_NOTE);
+    const button = newSessionButton();
+    expect(button.getAttribute('data-highlight')).toBe('true');
+    const hintId = button.getAttribute('aria-describedby');
+    expect(hintId).not.toBeNull();
+    expect(document.getElementById(hintId ?? '')?.textContent).toBe(SESSION_LIMIT_NOTE);
+
+    await user.click(button);
+    await flush();
+    expect(newSessionButton().getAttribute('data-highlight')).toBeNull();
+    expect(indicator()).toBe(`Replies left: ${String(SESSION_AI_LIMIT)} of ${String(SESSION_AI_LIMIT)}`);
   });
 });

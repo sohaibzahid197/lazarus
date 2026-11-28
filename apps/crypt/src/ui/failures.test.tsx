@@ -67,6 +67,7 @@ function helpReply(snapshot: SessionSnapshot, repliesLeft: number): SimulatorRes
     deliveryOutcome: null,
     snapshot,
     repliesLeft,
+    sessionLimit: false,
     serverTime: T0,
   };
 }
@@ -200,7 +201,7 @@ describe('Ouija_Simulator failures', () => {
     expect(thread().at(-1)).toBe(CONNECTION_ERROR_TEXT);
     expect(assertive()).toEqual([CONNECTION_ERROR_TEXT]);
     expect(phone().dataset.state).toBe('ERROR');
-    expect(repliesLeftShown()).toBe('Replies left: 4 of 5');
+    expect(repliesLeftShown()).toBe('Replies left: 4 of 10');
 
     await sendByKeyboard(user, 'third');
     expect(f.calls[2]?.snapshot).toEqual(snap);
@@ -225,7 +226,7 @@ describe('Ouija_Simulator failures', () => {
     expect(thread()).toEqual(['HELP', CONNECTION_ERROR_TEXT]);
     expect(assertive()).toEqual([CONNECTION_ERROR_TEXT]);
     expect(phone().dataset.state).toBe('ERROR');
-    expect(repliesLeftShown()).toBe('Replies left: 5 of 5');
+    expect(repliesLeftShown()).toBe('Replies left: 10 of 10');
   });
 
   it('a 429 shows the Slow_Down_Text assertively and keeps the snapshot and Replies_Left', async () => {
@@ -234,7 +235,7 @@ describe('Ouija_Simulator failures', () => {
     const snap: SessionSnapshot = { ...emptySnapshot(T0), receiveTimes: [T0, T0] };
     f.respond(helpReply(snap, 3));
     await settle();
-    expect(repliesLeftShown()).toBe('Replies left: 3 of 5');
+    expect(repliesLeftShown()).toBe('Replies left: 3 of 10');
 
     const field = await sendByKeyboard(user, 'HELP');
     const slowDown = GATEWAY_TEXTS.en.slowDown;
@@ -243,7 +244,7 @@ describe('Ouija_Simulator failures', () => {
 
     expect(thread().slice(-2)).toEqual(['HELP', slowDown]);
     expect(assertive()).toEqual([slowDown]);
-    expect(repliesLeftShown()).toBe('Replies left: 3 of 5');
+    expect(repliesLeftShown()).toBe('Replies left: 3 of 10');
     // Not the error state: the request was answered, just limited (10.6).
     expect(phone().dataset.state).toBe('ALIVE');
     expect(document.activeElement).toBe(field);
@@ -262,7 +263,7 @@ describe('Ouija_Simulator failures', () => {
     await settle();
     expect(thread()).toEqual([SESSION_RESET_TEXT]);
     expect(phone().dataset.state).toBe('ALIVE');
-    expect(repliesLeftShown()).toBe('Replies left: 5 of 5');
+    expect(repliesLeftShown()).toBe('Replies left: 10 of 10');
     expect(assertive()).toEqual([]);
   });
 });

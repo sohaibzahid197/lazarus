@@ -71,6 +71,7 @@ function reply(
     deliveryOutcome: null,
     snapshot,
     repliesLeft,
+    sessionLimit: false,
     serverTime: T0,
   };
 }
@@ -142,7 +143,7 @@ describe('Ouija_Simulator New session', () => {
     f.respond(reply('STOP', stoppedSnapshot(), 4));
     await settle();
     expect(banner()?.textContent).toBe(STOP_BANNER_TEXT);
-    expect(repliesLeftShown()).toBe('Replies left: 4 of 5');
+    expect(repliesLeftShown()).toBe('Replies left: 4 of 10');
     expect(screen.getByText('Active reminders: 1')).toBeTruthy();
 
     // A `message` request waits; the visitor keeps typing a draft.
@@ -158,10 +159,10 @@ describe('Ouija_Simulator New session', () => {
     // Nothing sent; the waiting request is aborted (19.3, 19.4).
     expect(f.calls).toHaveLength(2);
     expect(f.signals[1]?.aborted).toBe(true);
-    // Only the note, no banner, Replies_Left back to 5 of 5, ALIVE (19.2, 19.5).
+    // Only the note, no banner, Replies_Left back to 10 of 10, ALIVE (19.2, 19.5).
     expect(thread()).toEqual([NEW_SESSION_TEXT]);
     expect(banner()).toBeNull();
-    expect(repliesLeftShown()).toBe('Replies left: 5 of 5');
+    expect(repliesLeftShown()).toBe('Replies left: 10 of 10');
     expect(phone().dataset.state).toBe('ALIVE');
     expect(phone().querySelector('.heartbeat__label')?.textContent).toBe(STATE_LABELS.ALIVE);
     expect(screen.getByText('Active reminders: 0')).toBeTruthy();
@@ -181,7 +182,7 @@ describe('Ouija_Simulator New session', () => {
     await settle();
     expect(thread()).toEqual([NEW_SESSION_TEXT]);
     expect(banner()).toBeNull();
-    expect(repliesLeftShown()).toBe('Replies left: 5 of 5');
+    expect(repliesLeftShown()).toBe('Replies left: 10 of 10');
     expect(screen.getByText('Active reminders: 0')).toBeTruthy();
     expect(f.calls).toHaveLength(2);
   });

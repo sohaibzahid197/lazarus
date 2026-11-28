@@ -6,13 +6,17 @@ import {
   applyChanges,
   createMemoryCache,
   createMockClient,
+  FIXED_TEXTS,
   finalizeSend,
+  LANGUAGES,
   localDayKey,
   maskPhoneNumbers,
   redactSecrets,
+  routeCommand,
   runGatewayPipeline,
   type AiErrorKind,
   type AnswerDeps,
+  type CanonicalNumber,
   type GatewayState,
   type InboundMessage,
   type MockStep,
@@ -20,6 +24,7 @@ import {
   type SendReport,
 } from '@lazarus/brain';
 import { describe, expect, it } from 'vitest';
+import { SESSION_AI_LIMIT } from '../protocol/limits';
 import type { SessionSnapshot } from '../protocol/snapshot.types';
 import type { SimulatorResponse } from '../protocol/wire.types';
 import { aiReplyArb, messageBodyArb } from '../test/arbitraries/request';
@@ -29,6 +34,8 @@ import { CRYPT_PBT_OPTIONS } from '../test/pbt';
 import { parseSnapshot } from './snapshot.parse';
 import { printSnapshot } from './snapshot.print';
 import { SIMULATOR_NUMBER } from './simulatorNumber';
+import { SIMULATOR_SETTINGS } from './simulatorSettings';
+import { SPIRIT_REST_TEXT } from './spiritTexts';
 
 /** The mock AI behaviour of one run: a reply text or an AI error kind (9.4). */
 type AiBehaviour = { readonly reply: string } | { readonly error: AiErrorKind };
@@ -58,9 +65,60 @@ interface Expected {
   readonly outcome: SimulatorResponse['outcome'];
   readonly texts: readonly string[];
   readonly snapshot: SessionSnapshot;
+  readonly repliesLeft: number;
+  readonly sessionLimit: boolean;
 }
 
-/** Reference: parse → pipeline → apply → finalizeSend (all sent) → apply → print, then sanitize. */
+/** AI_Command (judge fix Glossary): QUESTION, or SCAM with an argument. */
+function isAiCommand(body: string): boolean {
+  const routed = routeCommand(body);
+  return routed.command === 'QUESTION' || (routed.command === 'SCAM' && !routed.argumentMissing);
+}
+
+/** Judge fix Requirement 2.1: a Try_Later_Text part in any Language becomes that Language's Spirit_Rest_Text. */
+function spirit(part: string): string {
+  const lang = LANGUAGES.find((l) => FIXED_TEXTS[l].tryLater === part);
+  return lang === undefined ? part : SPIRIT_REST_TEXT[lang];
+}
+
+function cleanSnapshot(s: SessionSnapshot, secrets: readonly string[]): SessionSnapshot {
+  return { ...s, reminders: s.reminders.map((r) => ({ ...r, text: clean(r.text, secrets) })) };
+}
+
+/** The simulator keeps only receive times inside the SIMULATOR_SETTINGS rate window, so the Snapshot never passes 120 times. */
+function withinWindow(state: GatewayState, serverTime: number): GatewayState {
+  const windowMs = SIMULATOR_SETTINGS.rateWindowMinutes * 60_000;
+  const rate = new Map<CanonicalNumber, readonly number[]>();
+  for (const [n, times] of state.rate) {
+    const kept = times.filter((t) => t > serverTime - windowMs);
+    if (kept.length > 0) rate.set(n, kept);
+  }
+  return { ...state, rate };
+}
+
+/** Judge fix Requirement 1.3: all Gemini replies used, the number not opted out, and an AI_Command. */
+function atLimit(snapshot: SessionSnapshot, body: string): boolean {
+  return snapshot.aiReplies >= SESSION_AI_LIMIT && !snapshot.stopped && isAiCommand(body);
+}
+
+/** Reference at the session limit: no brain call, 0 parts, the snapshot as it came in. */
+function limitReference(snapshot: SessionSnapshot, body: string, secrets: readonly string[]): Expected {
+  const routed = routeCommand(body);
+  return {
+    command: routed.command,
+    language: routed.language,
+    outcome: null,
+    texts: [],
+    snapshot: cleanSnapshot(snapshot, secrets),
+    repliesLeft: 0,
+    sessionLimit: true,
+  };
+}
+
+/**
+ * Reference: parse → pipeline → apply → finalizeSend (all sent) → apply →
+ * print with the new Gemini reply count, then spirit swap and sanitize.
+ */
 async function reference(
   snapshot: SessionSnapshot,
   serverTime: number,
@@ -78,23 +136,23 @@ async function reference(
       ? null
       : { status: 'done', results: decision.parts.map(() => 'sent' as const), attempts: 1 };
   const final = finalizeSend(decision, report, s1.counters, today);
-  const s2 = applyChanges(s1, final.changes);
-  const printed = printSnapshot(s2, SIMULATOR_NUMBER);
+  const s2 = withinWindow(applyChanges(s1, final.changes), serverTime);
+  // Judge fix Requirements 1.4, 1.5: only an AI_Command that ended `replied` uses a Gemini reply.
+  const aiReplies = parsed.aiReplies + (isAiCommand(msg.body) && final.outcome === 'replied' ? 1 : 0);
   return {
     command: decision.command,
     language: decision.language,
     outcome: final.outcome,
-    texts: decision.parts.map((p) => clean(p, secrets)),
-    snapshot: {
-      ...printed,
-      reminders: printed.reminders.map((r) => ({ ...r, text: clean(r.text, secrets) })),
-    },
+    texts: decision.parts.map((p) => clean(spirit(p), secrets)),
+    snapshot: cleanSnapshot(printSnapshot(s2, SIMULATOR_NUMBER, aiReplies), secrets),
+    repliesLeft: SESSION_AI_LIMIT - aiReplies,
+    sessionLimit: false,
   };
 }
 
 describe('Message handling equals the brain composition', () => {
   /**
-   * **Validates: Requirements 7.1, 7.2, 7.3, 7.5, 12.4, 12.6, 12.7**
+   * **Validates: Requirements 7.1, 7.2, 7.3, 7.5, 12.4, 12.6, 12.7; judge fixes 1.3, 1.4, 1.5, 1.7, 2.1**
    */
   it('Feature: crypt-ouija-simulator, Property 17: Message handling equals the brain composition', async () => {
     await fc.assert(
@@ -119,6 +177,25 @@ describe('Message handling equals the brain composition', () => {
 
           const res = await post(h.handler, { type: 'message', body, snapshot });
           expect(res.status).toBe(200);
+          const got = res.json as SimulatorResponse;
+
+          if (atLimit(snapshot, body)) {
+            // Judge fix 1.3: neither the brain pipeline nor Gemini is reached.
+            expect(calls).toHaveLength(0);
+            expect(h.client?.calls ?? []).toHaveLength(0);
+            const limited = limitReference(snapshot, body, h.ai.secrets);
+            expect(got.kind).toBe('message');
+            expect(got.command).toBe(limited.command);
+            expect(got.language).toBe(limited.language);
+            expect(got.outcome).toBeNull();
+            expect(got.deliveryOutcome).toBeNull();
+            expect(got.parts).toHaveLength(0);
+            expect(got.snapshot).toEqual(limited.snapshot);
+            expect(got.repliesLeft).toBe(limited.repliesLeft);
+            expect(got.sessionLimit).toBe(true);
+            expect(got.serverTime).toBe(serverTime);
+            return;
+          }
 
           // Exactly one pipeline call with the inputs of 7.1 and 7.2.
           expect(calls).toHaveLength(1);
@@ -136,7 +213,6 @@ describe('Message handling equals the brain composition', () => {
               : { ...h.ai.answer, client: createMockClient(stepsFor(ai)), cache: createMemoryCache() };
           const expected = await reference(snapshot, serverTime, call.msg, answer, h.ai.secrets);
 
-          const got = res.json as SimulatorResponse;
           expect(got.kind).toBe('message');
           expect(got.command).toBe(expected.command);
           expect(got.language).toBe(expected.language);
@@ -144,6 +220,8 @@ describe('Message handling equals the brain composition', () => {
           expect(got.deliveryOutcome).toBeNull();
           expect(got.parts.map((p) => p.text)).toEqual(expected.texts);
           expect(got.snapshot).toEqual(expected.snapshot);
+          expect(got.repliesLeft).toBe(expected.repliesLeft);
+          expect(got.sessionLimit).toBe(false);
           expect(got.serverTime).toBe(serverTime);
         },
       ),

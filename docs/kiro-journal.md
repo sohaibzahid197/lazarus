@@ -57,3 +57,13 @@ Short notes on how Kiro was used. This becomes the Kiro write-up and blog.
 - axe found a real bug: the keypad's visible labels were not part of the keys' accessible names (WCAG 2.5.3). Keys now show spaced letters, and `*` and `#` show "case" and "numbers".
 - Open spec notes: the scrollable message thread adds one tab stop before the Compose_Field that 16.1 does not list; 4.7 says same-key characters are 1,000 ms apart, but the encoder skips that gap after a `*`; the examples component lives in `ExampleList.tsx` because macOS clashes it with `examples.ts`; `useOuijaSession` owns the reducer instead of `OuijaSimulator`.
 - Final checks: brain 1299 tests (170 files); crypt Vitest 342 tests (79 files); bundle scan 4 tests; Playwright 16 tests (smoke, a11y, privacy); lint and typecheck clean; `next build` succeeds without a key.
+## Polish: judge fixes (2026-11-28)
+- A seventh spec, `judge-fixes`, worked through the prize audit list.
+- SCAM: the verdict is now exactly one label (LIKELY SCAM, UNSURE or LOOKS SAFE). A rule hit (PIN/OTP request, prize, urgent payment) forces LIKELY SCAM and skips Gemini. A bare "pin" is not a signal.
+- Roman Urdu reminders: filler words like "yaad dilao" and "mujhe" are skipped, "baje" is accepted, and "parson" means the day after tomorrow. "9 baje" means the nearest 9:00 or 21:00; kal and parson give the morning time, aaj gives today only.
+- STOP: a short message with the word `stop` anywhere is an opt-out ("please stop sending me messages", "stop😀"). band/بند stay first-word only, so "dukaan kab band hoti hai" is still a question. The stop asset moved to v2 for the Kotlin fallback.
+- Simulator: the session limit is 10 Gemini replies and commands are free; the SMS gateway keeps 5 per hour. At the limit the web simulator answers with an in-character spirit line (web only) instead of a fake rate-limit SMS. Example buttons send on tap and sit in a scrollable row above the Message box on mobile.
+- HELP no longer says "TRANSLATE coming soon", and replies are capped at 3 SMS parts.
+- Source guard (1.3): the simulator's settings come from named constants, so the guard was not weakened.
+- Flaky property tests got explicit timeouts, and the debug keystore is no longer tracked.
+- Final checks, each suite 3 runs in a row: brain 1366 tests, crypt 369 Vitest + 20 Playwright, Necromancer Jest 344, Kotlin JVM 115, all passing; lint and typecheck clean.

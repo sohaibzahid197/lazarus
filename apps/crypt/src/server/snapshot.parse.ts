@@ -1,6 +1,5 @@
 import 'server-only';
 import {
-  DEFAULT_SETTINGS,
   LANGUAGES,
   REMINDER_HORIZON_MS,
   REMINDER_LIMIT,
@@ -13,6 +12,8 @@ import {
   type ReminderId,
   type ReminderSlot,
 } from '@lazarus/brain';
+import { SESSION_AI_LIMIT } from '../protocol/limits';
+import { SIMULATOR_SETTINGS } from './simulatorSettings';
 
 // Snapshot_Parser (Requirements 8.2, 8.4, 8.8): validates a browser-held
 // Session_Snapshot and rebuilds the Gateway_State of the Simulator_Session.
@@ -39,14 +40,16 @@ export type SnapshotError =
   | 'bad-day-key';
 
 export type ParseSnapshotResult =
-  | { readonly ok: true; readonly state: GatewayState }
+  | { readonly ok: true; readonly state: GatewayState; readonly aiReplies: number }
   | { readonly ok: false; readonly error: SnapshotError };
 
 const MAX_RECEIVE_TIMES = 120;
 const MAX_COUNT = 1_000_000;
 const MAX_REMINDER_ID = 64;
 const DAY_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
-const TOP_KEYS = ['stopped', 'receiveTimes', 'slowDownAt', 'counters', 'reminders'] as const;
+const STATE_KEYS = ['stopped', 'receiveTimes', 'slowDownAt', 'counters', 'reminders'] as const;
+/** `aiReplies` is not in STATE_KEYS: a missing count is `bad-count`, not `missing-field` (judge fix). */
+const TOP_KEYS = [...STATE_KEYS, 'aiReplies'] as const;
 const COUNT_KEYS = ['received', 'repliesSent', 'replied', 'partsSent', 'ignored', 'handed'] as const;
 const COUNTER_KEYS = ['dayKey', ...COUNT_KEYS] as const;
 const REMINDER_KEYS = ['id', 'slot', 'dueAt', 'text', 'language', 'createdAt'] as const;
@@ -69,10 +72,10 @@ function isObject(value: unknown): value is Obj {
 }
 
 /** An object with exactly `keys`: extra keys are `unknown-field`, absent ones `missing-field`. */
-function exactObject(value: unknown, keys: readonly string[]): Obj {
+function exactObject(value: unknown, keys: readonly string[], required: readonly string[] = keys): Obj {
   if (!isObject(value)) fail('wrong-type');
   if (Object.keys(value).some((k) => !keys.includes(k))) fail('unknown-field');
-  if (keys.some((k) => !Object.hasOwn(value, k))) fail('missing-field');
+  if (required.some((k) => !Object.hasOwn(value, k))) fail('missing-field');
   return value;
 }
 
@@ -196,9 +199,19 @@ function readReminders(value: unknown, serverTime: number, number: CanonicalNumb
   return reminders;
 }
 
-function buildState(value: unknown, serverTime: number, number: CanonicalNumber): GatewayState {
-  if (!isObject(value)) fail('not-object');
-  const o = exactObject(value, TOP_KEYS);
+/** Gemini replies used in the session: an integer 0..SESSION_AI_LIMIT, else `bad-count` (judge fix). */
+function readAiReplies(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isInteger(value)) fail('bad-count');
+  if (value < 0 || value > SESSION_AI_LIMIT) fail('bad-count');
+  return value;
+}
+
+interface Built {
+  readonly state: GatewayState;
+  readonly aiReplies: number;
+}
+
+function buildState(o: Obj, serverTime: number, number: CanonicalNumber): GatewayState {
   const stopped = readStopped(o.stopped);
   const receiveTimes = readReceiveTimes(o.receiveTimes, serverTime);
   const slowDownAt = readSlowDownAt(o.slowDownAt, serverTime);
@@ -210,9 +223,16 @@ function buildState(value: unknown, serverTime: number, number: CanonicalNumber)
     rate: new Map(receiveTimes.length > 0 ? [[number, receiveTimes]] : []),
     slowDown: new Map(slowDownAt === null ? [] : [[number, slowDownAt]]),
     counters,
-    settings: DEFAULT_SETTINGS,
+    settings: SIMULATOR_SETTINGS,
     reminders: { status: 'ok', reminders },
   };
+}
+
+function build(value: unknown, serverTime: number, number: CanonicalNumber): Built {
+  if (!isObject(value)) fail('not-object');
+  const o = exactObject(value, TOP_KEYS, STATE_KEYS);
+  const state = buildState(o, serverTime, number);
+  return { state, aiReplies: readAiReplies(o.aiReplies) };
 }
 
 /**
@@ -226,7 +246,8 @@ export function parseSnapshot(
   number: CanonicalNumber,
 ): ParseSnapshotResult {
   try {
-    return { ok: true, state: buildState(value, serverTime, number) };
+    const { state, aiReplies } = build(value, serverTime, number);
+    return { ok: true, state, aiReplies };
   } catch (e) {
     if (e instanceof SnapshotFail) return { ok: false, error: e.code };
     throw e;

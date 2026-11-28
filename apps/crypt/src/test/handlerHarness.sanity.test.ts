@@ -3,6 +3,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { GATEWAY_TEXTS } from '@lazarus/brain';
 import { emptySnapshot } from '../protocol/emptySnapshot';
+import { SESSION_AI_LIMIT } from '../protocol/limits';
 import { isSimulatorResponse } from '../protocol/response.check';
 import { isMessageBody, parseRequest } from '../server/request.parse';
 import { SIMULATOR_NUMBER } from '../server/simulatorNumber';
@@ -27,7 +28,10 @@ describe('handler harness', () => {
     if (!isSimulatorResponse(res.json)) return;
     expect(res.json.command).toBe('HELP');
     expect(res.json.outcome).toBe('replied');
-    expect(res.json.repliesLeft).toBe(4);
+    // HELP is a free command: no Gemini reply is used (judge fix 1.5, 1.7).
+    expect(res.json.repliesLeft).toBe(SESSION_AI_LIMIT);
+    expect(res.json.sessionLimit).toBe(false);
+    expect(res.json.snapshot.aiReplies).toBe(0);
     expect(res.json.serverTime).toBe(NOW);
     expect(res.json.parts.map((p) => p.text).join('')).toContain(GATEWAY_TEXTS.en.help.slice(0, 20));
     expect(h.client?.calls).toHaveLength(0);

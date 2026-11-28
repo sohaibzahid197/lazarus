@@ -38,14 +38,19 @@ function allSentReport(partCount: number): SendReport {
   return { status: 'done', results: Array.from({ length: partCount }, () => 'sent' as const), attempts: 1 };
 }
 
+/** A delivery never uses Gemini, so the session's `aiReplies` passes through unchanged (judge fix). */
+interface DeliverCtx extends HandleCtx {
+  readonly aiReplies: number;
+}
+
 function respond(
   state: GatewayState,
-  ctx: HandleCtx,
+  ctx: DeliverCtx,
   texts: readonly string[],
   language: Language,
   deliveryOutcome: DeliveryOutcome | null,
 ): SimulatorResponse {
-  const { ai, number, serverTime } = ctx;
+  const { ai, number, serverTime, aiReplies } = ctx;
   const { parts, encoding } = buildParts(texts, ai.secrets);
   return {
     kind: 'deliver',
@@ -55,8 +60,9 @@ function respond(
     language,
     outcome: null,
     deliveryOutcome,
-    snapshot: sanitizeSnapshot(printSnapshot(state, number), ai.secrets),
-    repliesLeft: repliesLeft(state, number, serverTime),
+    snapshot: sanitizeSnapshot(printSnapshot(state, number, aiReplies), ai.secrets),
+    repliesLeft: repliesLeft(aiReplies),
+    sessionLimit: false,
     serverTime,
   };
 }
@@ -64,8 +70,10 @@ function respond(
 export function handleDeliver(
   reminderId: string,
   state: GatewayState,
-  ctx: HandleCtx,
+  aiReplies: number,
+  handleCtx: HandleCtx,
 ): SimulatorResponse {
+  const ctx: DeliverCtx = { ...handleCtx, aiReplies };
   const { brain, serverTime } = ctx;
   const r = findReminder(state, reminderId);
   if (r === undefined) return respond(state, ctx, [], NOT_FOUND_LANGUAGE, null);

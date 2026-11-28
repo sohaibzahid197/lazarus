@@ -13,7 +13,7 @@ import { countCodeUnits } from './units.js';
  * Splits a reply into SMS parts.
  *
  * Detects the encoding, greedily splits the text (word-boundary preferring,
- * surrogate-safe), enforces the 4-part hard cap with a `...` truncation
+ * surrogate-safe), enforces the MAX_PARTS (3) hard cap with a `...` truncation
  * indicator, and prefixes each part with `(n/total) ` only when there is
  * more than one part. Empty input yields `['']`.
  *
@@ -23,7 +23,7 @@ import { countCodeUnits } from './units.js';
 export function splitSms(replyText: string): string[] {
   const encoding = detectEncoding(replyText);
   const content = splitContent(replyText, encoding);
-  const prefixUnits = countCodeUnits('(1/4) ', encoding);
+  const prefixUnits = countCodeUnits('(1/3) ', encoding);
   const contentBudget = getPartLimits(encoding).multi - prefixUnits;
   const capped = applyHardCap(content, contentBudget, encoding);
   return applyPrefixes(capped);

@@ -9,6 +9,7 @@ import type { Reminder, ReminderId, ReminderSlot } from './reminder.types.js';
 import { REMINDER_TEXT_MAX } from './reminder.types.js';
 import type { Language } from './router.types.js';
 import { splitSms } from './sms.js';
+import { splitContent } from './split.js';
 
 const NUM = '+923001234567' as CanonicalNumber;
 // 2025-01-15T05:00:00.000Z, which is 15 Jan 10:00 Pakistan_Time.
@@ -78,7 +79,7 @@ describe('formatReminderList', () => {
     const reply = formatReminderList(reminders, 'ur');
 
     // The full 20-code-point list does not fit 3 parts.
-    expect(splitSms(expectedReply(reminders, 'ur', 20)).length).toBeGreaterThan(3);
+    expect(splitContent(expectedReply(reminders, 'ur', 20), 'UCS-2').length).toBeGreaterThan(3);
     // The reply fits 3 parts and uses the largest shared length that fits.
     expect(splitSms(reply).length).toBeLessThanOrEqual(3);
     const lengths = Array.from({ length: 20 }, (_, i) => 19 - i);
@@ -86,7 +87,7 @@ describe('formatReminderList', () => {
     expect(used).toBeDefined();
     expect(used).toBeLessThan(20);
     expect(used).toBeGreaterThan(0);
-    expect(splitSms(expectedReply(reminders, 'ur', (used ?? 0) + 1)).length).toBeGreaterThan(3);
+    expect(splitContent(expectedReply(reminders, 'ur', (used ?? 0) + 1), 'UCS-2').length).toBeGreaterThan(3);
     for (const r of reminders) {
       expect(reply).toContain(`${r.slot}) ${formatWhen(r.dueAt, 'ur')}`);
     }

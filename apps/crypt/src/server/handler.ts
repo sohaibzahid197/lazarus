@@ -94,8 +94,8 @@ export function createOuijaHandler(deps: OuijaDeps): OuijaHandler {
     const ctx: HandleCtx = { serverTime, number: deps.number, ai, brain };
     const response: SimulatorResponse =
       parsed.request.type === 'message'
-        ? await handleMessage(parsed.request.body, snap.state, ctx)
-        : handleDeliver(parsed.request.reminderId, snap.state, ctx);
+        ? await handleMessage(parsed.request.body, snap.state, snap.aiReplies, ctx)
+        : handleDeliver(parsed.request.reminderId, snap.state, snap.aiReplies, ctx);
     return json(200, response);
   }
 

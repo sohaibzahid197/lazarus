@@ -139,7 +139,7 @@ describe('AI privacy (Requirement 6.9)', () => {
     const client = createMockClient([{ text: SHORT_ANSWER }]);
     const deps: PipelineDeps = { answer: answerDeps(client), startTimer: noTimer };
     await runGatewayPipeline(msg('what is rain?'), stateWith(100, 0), RUN, deps);
-    await runGatewayPipeline(msg('SCAM you won a prize', T0 + 1), stateWith(100, 0), RUN, deps);
+    await runGatewayPipeline(msg('SCAM click this link to claim', T0 + 1), stateWith(100, 0), RUN, deps);
 
     expect(client.calls.length).toBeGreaterThanOrEqual(2);
     for (const prompt of client.calls) {

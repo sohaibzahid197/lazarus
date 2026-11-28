@@ -74,6 +74,7 @@ function messageReply(snapshot: SessionSnapshot, serverTime: number, text = 'Rem
     deliveryOutcome: null,
     snapshot,
     repliesLeft: 4,
+    sessionLimit: false,
     serverTime,
   };
 }
@@ -95,6 +96,7 @@ function deliverReply(
     deliveryOutcome,
     snapshot,
     repliesLeft: 4,
+    sessionLimit: false,
     serverTime,
   };
 }

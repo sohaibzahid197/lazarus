@@ -130,9 +130,9 @@ describe('routeCommand fallbacks (Req 1.2, 1.3, 4.6, 4.7)', () => {
     expect(r.argument).toBe('what is the weather');
   });
 
-  it('only looks at the first token, so STOP wins over later keywords', () => {
+  it('decides on the first token, so STOP wins over later keywords', () => {
     expect(routeCommand('stop scam remind').command).toBe('STOP');
-    expect(routeCommand('please stop').command).toBe('QUESTION');
+    expect(routeCommand('please stop').command).toBe('STOP');
     expect(routeCommand('stop list').command).toBe('STOP');
     expect(routeCommand('stop cancel 2').command).toBe('STOP');
     expect(routeCommand('please list my reminders').command).toBe('QUESTION');
@@ -164,4 +164,54 @@ describe('routeCommand LIST and CANCEL (sms-reminders Req 1.2-1.7, 1.10, 14.6)',
       expect(r).toMatchObject({ command: 'QUESTION', argument: body, argumentMissing: false });
     },
   );
+});
+
+describe('routeCommand STOP word rule and emoji (judge fixes)', () => {
+  it.each([
+    'please stop sending me messages',
+    'please stop',
+    'STOP!!',
+    'no more, stop.',
+    'Stop 🙏',
+    '🛑 stop',
+    'stop🙏 please',
+    'kindly STOP these sms',
+  ])('%j is STOP', (body) => {
+    expect(routeCommand(body).command).toBe('STOP');
+  });
+
+  it.each([
+    'please stop sending me so many messages now',
+    'bus stopped near my house',
+    'dukaan kab band hoti hai',
+    'darwaza band karo',
+    'remind me to stop smoking',
+    'help me stop',
+    'unstoppable',
+  ])('%j is not STOP', (body) => {
+    expect(routeCommand(body).command).not.toBe('STOP');
+  });
+
+  it('keeps the whole message as the STOP argument for the word rule', () => {
+    expect(routeCommand('please stop sending me messages')).toEqual({
+      command: 'STOP',
+      argument: 'please stop sending me messages',
+      language: 'en',
+      argumentMissing: false,
+    });
+  });
+
+  it.each([
+    ['🙂 help', 'HELP'],
+    ['help🙏', 'HELP'],
+    ['band🙏', 'STOP'],
+    ['👋👋 START', 'START'],
+    ['💡yaad 8pm dawai', 'REMIND'],
+  ])('strips emoji from the first word: %j routes to %s', (body, command) => {
+    expect(routeCommand(body).command).toBe(command);
+  });
+
+  it('an emoji-only first word is skipped and the argument is the rest', () => {
+    expect(routeCommand('🔍 scam You won a prize')).toMatchObject({ command: 'SCAM', argument: 'You won a prize' });
+  });
 });

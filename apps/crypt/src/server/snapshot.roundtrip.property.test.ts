@@ -8,11 +8,15 @@ import { parseSnapshot } from './snapshot.parse';
 import { printSnapshot } from './snapshot.print';
 import { SIMULATOR_NUMBER } from './simulatorNumber';
 
+interface Parsed {
+  readonly state: GatewayState;
+  readonly aiReplies: number;
+}
 /** Parses at `serverTime` and fails the test when the parser rejects the value. */
-function parseOk(value: unknown, serverTime: number): GatewayState {
+function parseOk(value: unknown, serverTime: number): Parsed {
   const result = parseSnapshot(value, serverTime, SIMULATOR_NUMBER);
   if (!result.ok) throw new Error(`parseSnapshot rejected a valid snapshot: ${result.error}`);
-  return result.state;
+  return { state: result.state, aiReplies: result.aiReplies };
 }
 
 /** Every Stop_List, rate, slow-down and Reminder entry uses the Simulator_Number (8.2). */
@@ -34,12 +38,12 @@ describe('Session_Snapshot round trip', () => {
     fc.assert(
       fc.property(snapshotAtArb, ({ serverTime, snapshot }) => {
         const first = parseOk(snapshot, serverTime);
-        const printed = printSnapshot(first, SIMULATOR_NUMBER);
+        const printed = printSnapshot(first.state, SIMULATOR_NUMBER, first.aiReplies);
         // Through JSON, as the snapshot travels to the browser and back.
         const second = parseOk(JSON.parse(JSON.stringify(printed)), serverTime);
 
         expect(second).toEqual(first);
-        expectOnlySimulatorNumber(first);
+        expectOnlySimulatorNumber(first.state);
       }),
       CRYPT_PBT_OPTIONS,
     );

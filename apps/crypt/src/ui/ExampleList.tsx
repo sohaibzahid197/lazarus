@@ -1,16 +1,19 @@
 'use client';
 
-// Example message list (Requirements 2.2, 2.3, 16.7). Activating an example
-// only fills the Compose_Field through `setCompose`; it sends nothing. The
-// parent discards any Pending_Character in the same handler.
+// Example message list (Requirements 2.2, judge fixes 3.4, 3.5). Activating an
+// example sends its text at once through `onExample`; the Compose_Field is left
+// as it was. Buttons are disabled while sending is disabled (request in
+// flight or parts still dripping). Below 768px the list is a horizontal row
+// shown above the Phone_Mock by CSS `order`; DOM and tab order are unchanged.
 import { hasUrdu, textDirection } from './direction';
 import { EXAMPLE_MESSAGES } from './examples';
 
 export interface ExamplesProps {
-  readonly setCompose: (text: string) => void;
+  readonly onExample: (text: string) => void;
+  readonly disabled: boolean;
 }
 
-export function Examples({ setCompose }: ExamplesProps) {
+export function Examples({ onExample, disabled }: ExamplesProps) {
   return (
     <section className="examples" aria-labelledby="examples-heading">
       <h2 id="examples-heading" className="examples__heading">
@@ -24,8 +27,9 @@ export function Examples({ setCompose }: ExamplesProps) {
               className="examples__button"
               lang={hasUrdu(text) ? 'ur' : undefined}
               dir={textDirection(text)}
+              disabled={disabled}
               onClick={() => {
-                setCompose(text);
+                onExample(text);
               }}
             >
               {text}

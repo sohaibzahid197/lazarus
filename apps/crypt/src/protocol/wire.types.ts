@@ -9,19 +9,21 @@ export type SimulatorRequest =
 export interface ResponsePart {
   readonly text: string; // after redaction and masking
   readonly units: number; // countCodeUnits(text, encoding)
-  readonly limit: number; // 160/70 when 1 part, 153/67 when 2..4
+  readonly limit: number; // 160/70 when 1 part, 153/67 when 2..3
 }
 
 export interface SimulatorResponse {
   readonly kind: 'message' | 'deliver';
-  readonly parts: readonly ResponsePart[]; // 0..4
+  readonly parts: readonly ResponsePart[]; // 0..MAX_REPLY_PARTS (3)
   readonly encoding: SmsEncoding; // detectEncoding(joinSms(texts))
   readonly command: Command | null; // null for deliver
   readonly language: Language;
   readonly outcome: Outcome | null; // message only
   readonly deliveryOutcome: DeliveryOutcome | null; // deliver only; null for not-found and wait
   readonly snapshot: SessionSnapshot;
-  readonly repliesLeft: number; // 0..DEFAULT_SETTINGS.perNumberLimit
+  readonly repliesLeft: number; // Gemini replies left, 0..SESSION_AI_LIMIT
+  /** True when a QUESTION or SCAM was refused because the session used all its Gemini replies. */
+  readonly sessionLimit: boolean;
   readonly serverTime: number;
 }
 

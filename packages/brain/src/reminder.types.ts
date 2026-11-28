@@ -47,7 +47,8 @@ export const EMPTY_REMINDERS: ReminderState = Object.freeze({
   reminders: Object.freeze([]) as readonly Reminder[],
 });
 
-export type DayWord = 'today' | 'tomorrow';
+/** `dayAfter` is the day after tomorrow (`parson`, `پرسوں`). */
+export type DayWord = 'today' | 'tomorrow' | 'dayAfter';
 export type DayPeriod = 'morning' | 'evening' | 'night';
 export type DurationUnit = 'minute' | 'hour' | 'day';
 
@@ -61,6 +62,17 @@ export type TimeExpression =
       readonly minute: number;
     }
   | { readonly kind: 'period'; readonly day: DayWord | null; readonly period: DayPeriod }
+  /**
+   * `9 baje` with no am, pm or Day_Period: hour 1–12 on a 12-hour clock. It
+   * resolves to the next such time (9:00 or 21:00); with a Day_Word other than
+   * `today` it is the morning time on that day.
+   */
+  | {
+      readonly kind: 'nearest';
+      readonly day: DayWord | null;
+      readonly hour: number;
+      readonly minute: number;
+    }
   | { readonly kind: 'relative'; readonly amount: number; readonly unit: DurationUnit };
 
 export type ParseError = 'no-time' | 'no-text' | 'text-too-long' | 'past' | 'too-far';

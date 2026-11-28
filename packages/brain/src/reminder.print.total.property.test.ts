@@ -11,12 +11,14 @@ const HOUR_24 = '(?:[0-9]|1[0-9]|2[0-3])';
 /** Bare hour after a Day_Period with no leading zero: 1 to 12. */
 const HOUR_12 = '(?:[1-9]|1[0-2])';
 const MINUTES = '[0-5][0-9]';
-const DAY = '(?:(today|tomorrow) )?';
+const DAY = '(?:(today|tomorrow|parson) )?';
 
 /** Day_Word, then Day_Period, then an optional bare-hour Clock_Time. */
 const PERIOD_FORM = new RegExp(`^${DAY}(morning|evening|night)(?: (${HOUR_12}):(${MINUTES}))?$`);
 /** Day_Word, then a 24-hour Clock_Time with no Day_Period. */
 const CLOCK_FORM = new RegExp(`^${DAY}(${HOUR_24}):(${MINUTES})$`);
+/** Day_Word, then a 12-hour `nearest` time: `9 oclock` or `9.30 oclock`. */
+const NEAREST_FORM = new RegExp(`^${DAY}(${HOUR_12})(?:\\.(${MINUTES}))? oclock$`);
 /** `in N unit` / `in N units`, N with no leading zeros. */
 const RELATIVE_FORM = /^in ([1-9][0-9]*) (minute|hour|day)(s?)$/;
 
@@ -24,7 +26,7 @@ const RELATIVE_FORM = /^in ([1-9][0-9]*) (minute|hour|day)(s?)$/;
 function matchesGrammar(text: string): boolean {
   const rel = RELATIVE_FORM.exec(text);
   if (rel !== null) return (rel[3] === 's') === (rel[1] !== '1');
-  return PERIOD_FORM.test(text) || CLOCK_FORM.test(text);
+  return PERIOD_FORM.test(text) || CLOCK_FORM.test(text) || NEAREST_FORM.test(text);
 }
 
 describe('printTimeExpression totality and format (Property 11)', () => {

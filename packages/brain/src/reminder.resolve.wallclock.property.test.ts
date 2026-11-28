@@ -9,7 +9,8 @@ import { resolveDueTime } from './reminder.resolve.js';
 import type { DayPeriod, TimeExpression } from './reminder.types.js';
 import { REMINDER_PBT_OPTIONS, receiveTime, timeExpression } from './reminder.arbitraries.js';
 
-type WallExpression = Exclude<TimeExpression, { kind: 'relative' }>;
+type WallExpression = Extract<TimeExpression, { kind: 'clock' | 'period' }>;
+type NearestExpression = Extract<TimeExpression, { kind: 'nearest' }>;
 
 const PKT_OFFSET = 18_000_000;
 const MAX_RECEIVE_TIME = 4_102_444_800_000;
@@ -21,7 +22,8 @@ const PERIOD_DEFAULT: Readonly<Record<DayPeriod, readonly [number, number]>> = {
   night: [21, 0],
 };
 
-const isWall = (e: TimeExpression): e is WallExpression => e.kind !== 'relative';
+const isWall = (e: TimeExpression): e is WallExpression => e.kind === 'clock' || e.kind === 'period';
+const isNearest = (e: TimeExpression): e is NearestExpression => e.kind === 'nearest';
 const wallExpression: fc.Arbitrary<WallExpression> = timeExpression.filter(isWall);
 
 /** Target Pakistan_Time hour and minute of a clock or period expression. */
@@ -79,6 +81,7 @@ describe('resolveDueTime wall clock', () => {
         const [h, mi] = target(expr);
         const sameDay = pkInstant(t, 0, h, mi);
         const nextDay = pkInstant(t, 1, h, mi);
+        const dayAfter = pkInstant(t, 2, h, mi);
         const r = resolveDueTime(expr, t);
 
         if (expr.day === 'today' && sameDay <= t) {
@@ -95,6 +98,8 @@ describe('resolveDueTime wall clock', () => {
         if (expr.day === 'tomorrow') {
           expect(pkDate(r.dueAt)).toEqual(pkDate(nextDay));
           expect(r.dueAt).toBe(nextDay);
+        } else if (expr.day === 'dayAfter') {
+          expect(r.dueAt).toBe(dayAfter);
         } else if (expr.day === 'today') {
           expect(pkDate(r.dueAt)).toEqual(pkDate(t));
           expect(r.dueAt).toBe(sameDay);
@@ -103,6 +108,33 @@ describe('resolveDueTime wall clock', () => {
           expect(r.dueAt).toBeGreaterThan(t);
           expect(r.dueAt - 86_400_000).toBeLessThanOrEqual(t);
         }
+      }),
+      REMINDER_PBT_OPTIONS,
+    );
+  });
+
+  // Judge fix: `9 baje` with no am or pm is the next 9 o'clock to come.
+  it('a nearest hour resolves to the next matching 12-hour time, or the morning time on a later day', () => {
+    const nearest = timeExpression.filter(isNearest);
+    const pair = nearest.chain((expr) =>
+      fc.tuple(
+        fc.constant(expr),
+        fc.oneof(receiveTime, nearPkMidnight, fc.tuple(receiveTime, smallOffset).map(([t, off]) => clamp(pkInstant(t, 0, expr.hour % 12 + 12, expr.minute) + off))),
+      ),
+    );
+    fc.assert(
+      fc.property(pair, ([expr, t]) => {
+        const h = expr.hour % 12;
+        const options = [pkInstant(t, 0, h, expr.minute), pkInstant(t, 0, h + 12, expr.minute), pkInstant(t, 1, h, expr.minute)];
+        const r = resolveDueTime(expr, t);
+        if (expr.day === 'tomorrow' || expr.day === 'dayAfter') {
+          expect(r).toEqual({ ok: true, dueAt: pkInstant(t, expr.day === 'tomorrow' ? 1 : 2, h, expr.minute) });
+          return;
+        }
+        const allowed = expr.day === 'today' ? options.slice(0, 2) : options;
+        const next = allowed.find((o) => o > t);
+        expect(r).toEqual(next === undefined ? { ok: false, error: 'past' } : { ok: true, dueAt: next });
+        if (r.ok) expect(pkFields(r.dueAt)[1]).toBe(expr.minute);
       }),
       REMINDER_PBT_OPTIONS,
     );

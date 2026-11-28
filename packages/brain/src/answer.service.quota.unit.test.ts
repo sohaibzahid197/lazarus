@@ -73,7 +73,7 @@ describe('Answer_Service re-checks the Answer_Cache after a quota rejection', ()
   it('checkScam returns the entry that appears at the re-check', async () => {
     const entry = 'SCAM: Real offices never ask for your PIN by SMS.';
     const h = quotaHarness([undefined, entry]);
-    const reply = await checkScam(h.deps, 'You WON a prize! Send your PIN to claim it.', 'en');
+    const reply = await checkScam(h.deps, 'Your parcel is held. Click this link to release it.', 'en');
     expect(reply).toBe(entry);
     expectReadTwiceCalledOnce(h);
   });
@@ -88,7 +88,7 @@ describe('Answer_Service re-checks the Answer_Cache after a quota rejection', ()
 
   it('checkScam returns the Try_Later_Text when the re-check also misses', async () => {
     const h = quotaHarness([undefined, undefined]);
-    const reply = await checkScam(h.deps, 'You WON a prize! Send your PIN to claim it.', 'en');
+    const reply = await checkScam(h.deps, 'Your parcel is held. Click this link to release it.', 'en');
     expect(reply).toBe(FIXED_TEXTS.en.tryLater);
     expectReadTwiceCalledOnce(h);
     expect(h.cache.setCount()).toBe(0);

@@ -6,7 +6,7 @@ import android.util.Log
 /**
  * Paused-path fallback Stop_Keyword_Check (Requirement 9.13, 17.7). Runs only when Android
  * refuses the Paused_Path_Task. Loads the asset once (lazy, thread-safe). If the asset is
- * missing, unreadable or not `v == 1`, [matches] returns false and one line is logged, so a
+ * missing, unreadable or not `v == 2`, [matches] returns false and one line is logged, so a
  * broken build can never create a false opt-out.
  *
  * Pure Kotlin: the asset text comes from [readAsset] and log lines go to [log], so JVM tests
@@ -28,7 +28,7 @@ class StopKeywordCheck(
         return parsed
     }
 
-    /** True when the body's first word is a Stop_Alias_List entry; false when the asset is unusable. */
+    /** True when the body's first word is a Stop_Alias_List entry or the STOP word rule holds; false when the asset is unusable. */
     fun matches(body: String): Boolean = asset?.matches(body) ?: false
 
     /** The STOP_Marker from the asset, or null when the asset is unusable. */

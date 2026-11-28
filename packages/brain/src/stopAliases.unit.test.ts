@@ -3,6 +3,7 @@ import { ALIAS_TABLE } from './aliases.js';
 import {
   KEYWORD_TRAILING_PUNCTUATION,
   STOP_ALIAS_LIST,
+  NON_STOP_KEYWORDS,
   STOP_MARKER,
   stopAliasAsset,
   stopKeywordCheck,
@@ -27,11 +28,14 @@ describe('STOP_ALIAS_LIST', () => {
 describe('stopAliasAsset', () => {
   it('has the asset shape the Kotlin check reads', () => {
     expect(stopAliasAsset()).toEqual({
-      v: 1,
+      v: 2,
       aliases: ['stop', 'band', 'بند'],
       trailingPunctuation: KEYWORD_TRAILING_PUNCTUATION,
       stopMarker: STOP_MARKER,
+      wordRule: { aliases: ['stop'], maxWords: 5, otherKeywords: NON_STOP_KEYWORDS },
     });
+    expect(NON_STOP_KEYWORDS).not.toContain('stop');
+    expect(NON_STOP_KEYWORDS).toContain('help');
     expect(KEYWORD_TRAILING_PUNCTUATION).toBe('.,!?:;');
     expect(STOP_MARKER).toBe('STOP');
   });
@@ -45,11 +49,11 @@ describe('stopAliasAsset', () => {
 });
 
 describe('stopKeywordCheck', () => {
-  it.each(['STOP', 'stop!', 'Band.', 'بند', '  STOP please'])('accepts %j', (body) => {
+  it.each(['STOP', 'stop!', 'Band.', 'بند', '  STOP please', 'please stop', '!!! stop', 'please stop sending me messages', 'ＳＴＯＰ'])('accepts %j', (body) => {
     expect(stopKeywordCheck(body)).toBe(true);
   });
 
-  it.each(['STOPPED', '!!! stop', 'please stop', '', 'ＳＴＯＰ'])('rejects %j', (body) => {
+  it.each(['STOPPED', '', 'darwaza band karo', 'please stop sending me so many messages now', 'help me stop'])('rejects %j', (body) => {
     expect(stopKeywordCheck(body)).toBe(false);
   });
 });

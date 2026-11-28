@@ -3,6 +3,8 @@
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
 import { splitSms } from './sms.js';
+import { splitContent } from './split.js';
+import { detectEncoding } from './encoding.js';
 import { formatWhen } from './reminder.clock.js';
 import { formatReminderList } from './reminder.list.js';
 import { REMINDER_TEXTS } from './reminder.texts.js';
@@ -57,7 +59,8 @@ const senderReminders: fc.Arbitrary<Reminder[]> = fc
 const head = (r: Reminder, language: Language): string =>
   `${String(r.slot)}) ${formatWhen(r.dueAt, language)}`;
 const codePoints = (text: string): string[] => Array.from(text);
-const fits = (text: string): boolean => splitSms(text).length <= MAX_PARTS;
+// Uncapped split: splitSms itself caps at 3 parts, so it would always "fit".
+const fits = (text: string): boolean => splitContent(text, detectEncoding(text)).length <= MAX_PARTS;
 
 /** The reply with one shared preview length (design, List_Formatter); used for maximality. */
 function replyAt(sorted: readonly Reminder[], language: Language, length: number): string {

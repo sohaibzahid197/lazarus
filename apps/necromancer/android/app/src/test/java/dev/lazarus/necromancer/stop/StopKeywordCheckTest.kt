@@ -25,7 +25,7 @@ class StopKeywordCheckTest {
     @Test
     fun matchesBrainPassExamples() {
         val check = realCheck()
-        listOf("STOP", "stop!", "Band.", "بند", "  STOP please").forEach {
+        listOf("STOP", "stop!", "Band.", "بند", "  STOP please", "please stop", "!!! stop", "please stop sending me messages", "ＳＴＯＰ", "Stop 🙏", "🛑 stop").forEach {
             assertTrue("expected match for '$it'", check.matches(it))
         }
     }
@@ -33,7 +33,7 @@ class StopKeywordCheckTest {
     @Test
     fun rejectsBrainFailExamples() {
         val check = realCheck()
-        listOf("STOPPED", "!!! stop", "please stop", "", "ＳＴＯＰ").forEach {
+        listOf("STOPPED", "", "darwaza band karo", "please stop sending me so many messages now", "help me stop", "bus stopped").forEach {
             assertFalse("expected no match for '$it'", check.matches(it))
         }
     }
@@ -60,7 +60,7 @@ class StopKeywordCheckTest {
 
     @Test
     fun unsupportedVersionReturnsFalse() {
-        val v2 = assetText.replace("\"v\":1", "\"v\":2")
+        val v2 = assetText.replace("\"v\":2", "\"v\":3")
         val logs = mutableListOf<String>()
         val check = StopKeywordCheck(readAsset = { v2 }, log = { logs.add(it) })
         assertFalse(check.matches("STOP"))
@@ -77,7 +77,20 @@ class StopKeywordCheckTest {
 
     @Test
     fun parseRejectsVersionOtherThanOne() {
-        assertNull(StopAliasAsset.parse(assetText.replace("\"v\":1", "\"v\":0")))
+        assertNull(StopAliasAsset.parse(assetText.replace("\"v\":2", "\"v\":1")))
         assertTrue(StopAliasAsset.parse(assetText) != null)
+    }
+
+    @Test
+    fun wordCoreStripsEmojiAndPunctuationLikeTheBrain() {
+        assertEquals("stop", StopAliasAsset.wordCore("\"Stop!\""))
+        assertEquals("stop", StopAliasAsset.wordCore("stop🙏"))
+        assertEquals("stop", StopAliasAsset.wordCore("🛑stop"))
+        assertEquals("", StopAliasAsset.wordCore("🙏"))
+    }
+
+    @Test
+    fun parseRejectsAssetWithoutWordRule() {
+        assertNull(StopAliasAsset.parse("{\"v\":2,\"aliases\":[\"stop\"],\"trailingPunctuation\":\".\",\"stopMarker\":\"STOP\"}"))
     }
 }

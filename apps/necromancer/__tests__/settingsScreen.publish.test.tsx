@@ -18,6 +18,9 @@ import { MOCK_TODAY, createMockPorts, type MockPorts } from './support/mockPorts
 const NUMBER_INPUT = '03001234567';
 const CANONICAL = '+923001234567';
 
+/** Explicit per-test timeout: rendering the full screen can pass Jest's 5 s default. */
+const PUBLISH_TIMEOUT_MS = 20_000;
+
 let mounted: Renderer[] = [];
 
 async function render(mock: MockPorts): Promise<{ r: Renderer; published: SettingsUpdate[] }> {
@@ -83,7 +86,7 @@ describe('SettingsScreen publish', () => {
     expect(mock.callsTo('saveSettings').map((c) => c.args)).toEqual([[serializeSettings(next)]]);
     expect(published).toEqual([{ settings: next }]);
     expect(allText(r)).toContain(SAVED_MESSAGE);
-  });
+  }, PUBLISH_TIMEOUT_MS);
 
   it('publishes nothing and shows "Change not saved" when the save rejects', async () => {
     const mock = createMockPorts();
@@ -95,7 +98,7 @@ describe('SettingsScreen publish', () => {
     expect(published).toEqual([]);
     expect(allText(r)).toContain(NOT_SAVED_MESSAGE);
     expect(input(r, limit).props.value).toBe(String(DEFAULT_SETTINGS.perNumberLimit));
-  });
+  }, PUBLISH_TIMEOUT_MS);
 
   it('commits an allowlist add, then publishes the allowlist change', async () => {
     const mock = createMockPorts();
@@ -108,7 +111,7 @@ describe('SettingsScreen publish', () => {
     expect(published).toEqual([{ allowlistChanges: [change] }]);
     expect(allText(r)).toContain(ALLOWLIST_ADDED_MESSAGE);
     expect(allText(r)).not.toContain('3001234567');
-  });
+  }, PUBLISH_TIMEOUT_MS);
 
   it('does not commit or publish a duplicate allowlist entry', async () => {
     const mock = createMockPorts();
@@ -121,5 +124,5 @@ describe('SettingsScreen publish', () => {
     expect(mock.callsTo('commit')).toEqual([]);
     expect(published).toEqual([]);
     expect(allText(r)).toContain(ALLOWLIST_DUPLICATE_MESSAGE);
-  });
+  }, PUBLISH_TIMEOUT_MS);
 });

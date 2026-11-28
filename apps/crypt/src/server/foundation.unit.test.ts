@@ -126,14 +126,41 @@ describe('getAiSetup', () => {
 });
 
 describe('clientIpFrom', () => {
-  it('is unknown when x-forwarded-for is missing or its first entry is empty', () => {
+  it('is unknown when no header is set or every header is empty', () => {
     expect(clientIpFrom(new Headers())).toBe('unknown');
-    expect(clientIpFrom(new Headers({ 'x-forwarded-for': ' , b' }))).toBe('unknown');
+    expect(clientIpFrom(new Headers({ 'x-forwarded-for': 'a, ' }))).toBe('unknown');
+    expect(clientIpFrom(new Headers({ 'x-vercel-forwarded-for': ' ', 'x-real-ip': ' ', 'x-forwarded-for': ' ' }))).toBe(
+      'unknown',
+    );
   });
 
-  it('takes the first entry, trimmed', () => {
-    expect(clientIpFrom(new Headers({ 'x-forwarded-for': 'a, b' }))).toBe('a');
-    expect(clientIpFrom(new Headers({ 'x-forwarded-for': '  203.0.113.7 ,198.51.100.1' }))).toBe('203.0.113.7');
+  it('takes the LAST x-forwarded-for entry, trimmed, so a client-sent entry cannot dodge the limit', () => {
+    expect(clientIpFrom(new Headers({ 'x-forwarded-for': 'a, b' }))).toBe('b');
+    expect(clientIpFrom(new Headers({ 'x-forwarded-for': '203.0.113.7 , 198.51.100.1  ' }))).toBe('198.51.100.1');
+    expect(clientIpFrom(new Headers({ 'x-forwarded-for': ' 203.0.113.7 ' }))).toBe('203.0.113.7');
+  });
+
+  it('prefers x-real-ip, trimmed, over x-forwarded-for', () => {
+    const headers = new Headers({ 'x-real-ip': ' 192.0.2.5 ', 'x-forwarded-for': 'a, b' });
+    expect(clientIpFrom(headers)).toBe('192.0.2.5');
+  });
+
+  it('prefers the first x-vercel-forwarded-for entry, trimmed, over every other header', () => {
+    const headers = new Headers({
+      'x-vercel-forwarded-for': ' 198.51.100.9 , 10.0.0.1',
+      'x-real-ip': '192.0.2.5',
+      'x-forwarded-for': 'a, b',
+    });
+    expect(clientIpFrom(headers)).toBe('198.51.100.9');
+  });
+
+  it('falls through an empty first x-vercel-forwarded-for entry to x-real-ip, then x-forwarded-for', () => {
+    expect(clientIpFrom(new Headers({ 'x-vercel-forwarded-for': ' , 10.0.0.1', 'x-real-ip': '192.0.2.5' }))).toBe(
+      '192.0.2.5',
+    );
+    expect(clientIpFrom(new Headers({ 'x-vercel-forwarded-for': '', 'x-real-ip': '', 'x-forwarded-for': 'a, b' }))).toBe(
+      'b',
+    );
   });
 });
 

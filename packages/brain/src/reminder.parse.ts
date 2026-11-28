@@ -37,7 +37,15 @@ const BARE = new RegExp(`^(${D}{1,2})(?:[:.](${D}{2}))?$`);
 const CLOCK24 = new RegExp(`^(${D}{1,2}):(${D}{2})$`);
 const TIME_LIKE = new RegExp(`^${D}+(?:[:.]${D}+)?(?:am|pm)?$`);
 const AM_PM: ReadonlySet<string> = new Set(['am', 'pm']);
-const FILLERS: ReadonlySet<string> = new Set(['at', 'ko', 'baje', 'کو', 'بجے']);
+const FILLERS: ReadonlySet<string> = new Set(['at', 'ko', 'baje', 'bajay', 'bajey', 'کو', 'بجے']);
+/** The o'clock words after a bare hour (`9 baje`). */
+const BAJE: ReadonlySet<string> = new Set(['baje', 'bajay', 'bajey', 'بجے', 'oclock', "o'clock"]);
+/**
+ * Words that may follow the keyword in "YAAD dilao 8pm ..." or "yaad mujhe kal ...".
+ * At most MAX_LEAD_WORDS of them are skipped before the Time_Expression.
+ */
+const LEAD_WORDS: ReadonlySet<string> = new Set(['dilao', 'dilana', 'dila', 'dilaana', 'karao', 'karana', 'mujhe', 'mujhay', 'mjhe']);
+const MAX_LEAD_WORDS = 2;
 const BAAD: ReadonlySet<string> = new Set(['baad', 'بعد']);
 
 const DAY_WORDS: ReadonlyMap<string, DayWord> = new Map([
@@ -47,6 +55,11 @@ const DAY_WORDS: ReadonlyMap<string, DayWord> = new Map([
   ['tomorrow', 'tomorrow'],
   ['kal', 'tomorrow'],
   ['کل', 'tomorrow'],
+  ['parson', 'dayAfter'],
+  ['parso', 'dayAfter'],
+  ['parsoon', 'dayAfter'],
+  ['parsun', 'dayAfter'],
+  ['پرسوں', 'dayAfter'],
 ]);
 
 const PERIODS: ReadonlyMap<string, DayPeriod> = new Map([
@@ -209,11 +222,31 @@ function readPeriod(tokens: readonly Token[], i: number): Step<DaylessExpr> | nu
   return { value: (day) => ({ kind: 'period', day, period }), next: i + 1 };
 }
 
-/** `clock12 | clock24 | period F? periodClock?`. */
+/**
+ * `H baje` or `H.MM baje`, with an optional Day_Period after it. Hour 0 or
+ * 13–23 is a 24-hour time; hour 1–12 with a Day_Period uses that period;
+ * hour 1–12 alone is a `nearest` time (next 9:00 or 21:00).
+ */
+function readBaje(tokens: readonly Token[], i: number): Step<DaylessExpr> | null {
+  const m = BARE.exec(wordAt(tokens, i));
+  if (m === null || !BAJE.has(wordAt(tokens, i + 1))) return null;
+  const hour = toDigitValue(m[1] ?? '');
+  const minute = minuteOf(m[2]);
+  if (hour > 23 || minute > 59) return null;
+  if (hour === 0 || hour >= 13) return { value: clockExpr({ hour, minute }, null), next: i + 2 };
+  const period = PERIODS.get(wordAt(tokens, i + 2));
+  if (period !== undefined) {
+    const bare = readBareHour(tokens, i, period);
+    if (bare !== null) return { value: clockExpr(bare.value, period), next: i + 3 };
+  }
+  return { value: (day) => ({ kind: 'nearest', day, hour, minute }), next: i + 2 };
+}
+
+/** `clock12 | clock24 | H baje | period F? periodClock?`. */
 function readClockPart(tokens: readonly Token[], i: number): Step<DaylessExpr> | null {
   const clock = readClock12(tokens, i) ?? readClock24(tokens, i);
   if (clock !== null) return { value: clockExpr(clock.value, null), next: clock.next };
-  return readPeriod(tokens, i);
+  return readBaje(tokens, i) ?? readPeriod(tokens, i);
 }
 
 /** N with 1 to 6 digits and value 1 to 999,999 (2.10). */
@@ -244,9 +277,16 @@ function readDayClock(tokens: readonly Token[], i: number): Step<TimeExpression>
   return part === null ? null : { value: part.value(day), next: part.next };
 }
 
+/** Skips up to MAX_LEAD_WORDS words like `dilao` or `mujhe` at the start (`YAAD dilao 8pm ...`). */
+function skipLeadWords(tokens: readonly Token[]): number {
+  let i = 0;
+  while (i < MAX_LEAD_WORDS && LEAD_WORDS.has(wordAt(tokens, i))) i += 1;
+  return i;
+}
+
 /** Longest leading Time_Expression, with leading and trailing Filler_Words. */
 function readExpression(tokens: readonly Token[]): Step<TimeExpression> | null {
-  const start = skipFiller(tokens, 0);
+  const start = skipFiller(tokens, skipLeadWords(tokens));
   const expr = readRelative(tokens, start) ?? readDayClock(tokens, start);
   return expr === null ? null : { value: expr.value, next: skipFiller(tokens, expr.next) };
 }

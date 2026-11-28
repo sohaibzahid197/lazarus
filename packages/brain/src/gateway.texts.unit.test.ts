@@ -89,12 +89,9 @@ describe('GATEWAY_TEXTS (Req 6.11, 18.1; sms-reminders 9.6, 9.8)', () => {
       }
     });
 
-    it('fits 1 SMS part (ur Help_Text at most 2)', () => {
+    it('fits 1 SMS part, the Urdu Help_Text included', () => {
       for (const { name, text } of texts) {
-        const max = language === 'ur' && name === 'help' ? 2 : 1;
-        const parts = splitSms(text);
-        expect(parts.length, name).toBeGreaterThanOrEqual(1);
-        expect(parts.length, name).toBeLessThanOrEqual(max);
+        expect(splitSms(text), name).toEqual([text]);
       }
     });
 
@@ -107,14 +104,12 @@ describe('GATEWAY_TEXTS (Req 6.11, 18.1; sms-reminders 9.6, 9.8)', () => {
         }
       }
     });
-    it('Help_Text names REMIND and LIST as available and TRANSLATE as coming soon (sms-reminders 9.8)', () => {
+    it('Help_Text names REMIND and LIST as available and does not mention TRANSLATE (judge fix)', () => {
       const remind = helpSentencesNaming(language, 'REMIND');
       expect(remind.length).toBeGreaterThan(0);
-      for (const s of remind) expect(s).not.toContain(SOON[language]);
       expect(helpSentencesNaming(language, 'LIST').length).toBeGreaterThan(0);
-      const translate = helpSentencesNaming(language, 'TRANSLATE');
-      expect(translate.length).toBeGreaterThan(0);
-      for (const s of translate) expect(s).toContain(SOON[language]);
+      expect(helpSentencesNaming(language, 'TRANSLATE')).toEqual([]);
+      expect(GATEWAY_TEXTS[language].help).not.toContain(SOON[language]);
     });
     it.each(USAGE_COMMANDS)('routes the %s usage hint and its example to that Command', (command) => {
       const hint = GATEWAY_TEXTS[language].usage[command];

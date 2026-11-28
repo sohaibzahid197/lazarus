@@ -10,4 +10,4 @@ fileMatchPattern: "packages/brain/**"
 - Never split inside a surrogate pair or a word when a space exists in the last 15 chars of the part.
 - Joining all parts must give back the original text exactly (after part prefixes are removed).
 - Prefix parts as "(1/3) " only when more than one part; prefix counts toward the limit.
-- Hard cap: 4 parts per reply. Summarise rather than exceed it.
+- Hard cap: 3 parts per reply. Summarise rather than exceed it.

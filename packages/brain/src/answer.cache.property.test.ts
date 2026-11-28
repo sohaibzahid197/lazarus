@@ -88,6 +88,9 @@ function expectSameContents(cache: AnswerCache, model: ReferenceLru): void {
   expect(cache.size()).toBe(model.size());
 }
 
+/** Explicit timeout: the 500-entry model run is slow on a busy machine. */
+const CACHE_PBT_TIMEOUT_MS = 30_000;
+
 describe('Answer_Cache properties', () => {
   // Feature: ai-answer-service, Property 15: The cache is bounded and evicts least recently used
   // **Validates: Requirements 7.8, 7.9**
@@ -106,7 +109,7 @@ describe('Answer_Cache properties', () => {
       ),
       PBT_OPTIONS,
     );
-  });
+  }, CACHE_PBT_TIMEOUT_MS);
 
   // Feature: ai-answer-service, Property 15: The cache is bounded and evicts least recently used
   // **Validates: Requirements 7.8, 7.9**
@@ -127,5 +130,5 @@ describe('Answer_Cache properties', () => {
       }),
       PBT_OPTIONS,
     );
-  });
+  }, CACHE_PBT_TIMEOUT_MS);
 });

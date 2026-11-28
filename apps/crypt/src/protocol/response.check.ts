@@ -1,9 +1,10 @@
 // Shape check for a 200 body from the Simulator_Route (Requirement 6.7).
 // The snapshot is only checked to be an object; the server validates it on the next request.
-import { COMMANDS, DEFAULT_SETTINGS, DELIVERY_OUTCOMES, LANGUAGES, OUTCOMES } from '@lazarus/brain';
+import { COMMANDS, DELIVERY_OUTCOMES, LANGUAGES, OUTCOMES } from '@lazarus/brain';
+import { MAX_REPLY_PARTS, SESSION_AI_LIMIT } from './limits';
 import type { SimulatorResponse } from './wire.types';
 
-const MAX_PARTS = 4;
+const MAX_PARTS = MAX_REPLY_PARTS;
 const ENCODINGS: readonly unknown[] = ['GSM-7', 'UCS-2'];
 const KINDS: readonly unknown[] = ['message', 'deliver'];
 
@@ -35,7 +36,7 @@ function isRepliesLeft(value: unknown): boolean {
     typeof value === 'number' &&
     Number.isInteger(value) &&
     value >= 0 &&
-    value <= DEFAULT_SETTINGS.perNumberLimit
+    value <= SESSION_AI_LIMIT
   );
 }
 
@@ -52,6 +53,7 @@ export function isSimulatorResponse(value: unknown): value is SimulatorResponse 
     isNullOr(value.deliveryOutcome, DELIVERY_OUTCOMES) &&
     isObject(value.snapshot) &&
     isRepliesLeft(value.repliesLeft) &&
+    typeof value.sessionLimit === 'boolean' &&
     Number.isSafeInteger(value.serverTime)
   );
 }

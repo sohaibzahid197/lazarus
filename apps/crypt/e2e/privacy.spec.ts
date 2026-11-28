@@ -1,11 +1,13 @@
 // Served-output privacy check (Requirements 17.8, 9.5, 1.11, 17.1, 17.2).
 // Runs against the production build on port 3101, started with the fixed fake
 // CRYPT_TEST_KEY. That key is not a real Gemini key: a QUESTION makes the
-// server's Gemini call fail, which must give the Try_Later_Text and never a leak.
+// server's Gemini call fail, which must give the in-character Spirit_Rest_Text
+// (judge fixes 2.1) and never a leak.
 // Every check is a named `test.step`, so a failure names the check.
 import { expect, test, type APIResponse, type Locator, type Page, type Response } from '@playwright/test';
 import { FIXED_TEXTS } from '@lazarus/brain';
 import { CRYPT_TEST_KEY, TEST_KEY_URL } from '../playwright.config';
+import { SPIRIT_REST_EN } from './spirit';
 
 const STEP_LIMIT = { timeout: 10_000 } as const;
 /** A QUESTION waits for the failing Gemini call; the brain's backstop is 25 s. */
@@ -103,9 +105,11 @@ test('every response of a simulator session holds no key or number', async ({ pa
     }, STEP_LIMIT);
   }
 
-  await test.step('a QUESTION with the fake key gets the Try_Later_Text', async () => {
+  await test.step('a QUESTION with the fake key gets the Spirit_Rest_Text', async () => {
     await sendAndSettle(page, 'How can I keep tomatoes fresh longer?', AI_STEP_LIMIT.timeout);
-    await expect(partBubbles(page).last().locator('.bubble__text')).toHaveText(FIXED_TEXTS.en.tryLater);
+    const last = partBubbles(page).last().locator('.bubble__text');
+    await expect(last).toHaveText(SPIRIT_REST_EN);
+    await expect(last).not.toHaveText(FIXED_TEXTS.en.tryLater);
   }, AI_STEP_LIMIT);
 
   await test.step('open /crypt', async () => {
@@ -130,6 +134,7 @@ test('the Simulator_Route masks and redacts text the visitor sends', async ({ re
     slowDownAt: null,
     counters: { dayKey, received: 0, repliesSent: 0, replied: 0, partsSent: 0, ignored: 0, handed: 0 },
     reminders: [],
+    aiReplies: 0,
   };
 
   await test.step('REMIND with the key and the number comes back clean', async () => {

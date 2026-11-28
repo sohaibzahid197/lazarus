@@ -1,13 +1,12 @@
-import { DEFAULT_SETTINGS } from '@lazarus/brain';
 import { describe, expect, it } from 'vitest';
-import { MAX_BODY_UNITS } from '../protocol/limits';
+import { MAX_BODY_UNITS, SESSION_AI_LIMIT } from '../protocol/limits';
 import { LENGTH_LIMIT_TEXT, repliesLeftText, STATE_LABELS } from './texts';
 
 describe('UI texts', () => {
-  it('formats the Replies_Left_Indicator', () => {
-    const total = DEFAULT_SETTINGS.perNumberLimit;
-    expect(repliesLeftText(total, total)).toBe('Replies left: 5 of 5');
-    expect(repliesLeftText(0, total)).toBe('Replies left: 0 of 5');
+  it('formats the Replies_Left_Indicator against SESSION_AI_LIMIT', () => {
+    expect(SESSION_AI_LIMIT).toBe(10);
+    expect(repliesLeftText(SESSION_AI_LIMIT, SESSION_AI_LIMIT)).toBe('Replies left: 10 of 10');
+    expect(repliesLeftText(0, SESSION_AI_LIMIT)).toBe('Replies left: 0 of 10');
   });
 
   it('names the same length limit as MAX_BODY_UNITS', () => {

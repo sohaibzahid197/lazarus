@@ -58,6 +58,7 @@ function remindReply(snapshot: SessionSnapshot): SimulatorResponse {
     deliveryOutcome: null,
     snapshot,
     repliesLeft: 4,
+    sessionLimit: false,
     serverTime: T0,
   };
 }
@@ -73,6 +74,7 @@ function deliverReply(snapshot: SessionSnapshot): SimulatorResponse {
     deliveryOutcome: 'reminder-sent',
     snapshot,
     repliesLeft: 4,
+    sessionLimit: false,
     serverTime: DUE,
   };
 }

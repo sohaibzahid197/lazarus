@@ -321,3 +321,24 @@ describe('reminder.pipeline boundaries', () => {
   });
 });
 
+describe('Roman Urdu REMIND judge fixes, end to end', () => {
+  it('"YAAD dilao kal 9 baje doctor" sets a reminder for 9:00 tomorrow', async () => {
+    const d = await run(msg('YAAD dilao kal 9 baje doctor'), stateWith(EMPTY_REMINDERS));
+    expect(d.command).toBe('REMIND');
+    expect(d.outcome).toBe('replied');
+    const added = reminderChanges(d).find((c) => c.type === 'reminder-add');
+    expect(added).toBeDefined();
+    if (added?.type !== 'reminder-add') return;
+    // T is 2025-01-15 10:00 Pakistan_Time; 9:00 tomorrow is 23 hours later.
+    expect(added.reminder.dueAt).toBe(T + 23 * 3_600_000);
+    expect(added.reminder.text).toBe('doctor');
+  });
+
+  it('"yaad mujhe parson 9 bajay dawai" sets a reminder for 9:00 in 2 days', async () => {
+    const d = await run(msg('yaad mujhe parson 9 bajay dawai'), stateWith(EMPTY_REMINDERS));
+    const added = reminderChanges(d).find((c) => c.type === 'reminder-add');
+    if (added?.type !== 'reminder-add') throw new Error('no reminder added');
+    expect(added.reminder.dueAt).toBe(T + 47 * 3_600_000);
+  });
+});
+

@@ -9,6 +9,7 @@ import {
   type Language,
 } from '@lazarus/brain';
 import { PK_OFFSET_MINUTES } from '../../protocol/emptySnapshot';
+import { SESSION_AI_LIMIT } from '../../protocol/limits';
 import type { SessionSnapshot, SnapshotCounters, SnapshotReminder } from '../../protocol/snapshot.types';
 import type { SnapshotError } from '../../server/snapshot.parse';
 
@@ -29,6 +30,8 @@ type Json = Readonly<Record<string, unknown>>;
 
 const SLOTS: readonly Slot[] = [1, 2, 3, 4, 5];
 const TOP_KEYS = ['stopped', 'receiveTimes', 'slowDownAt', 'counters', 'reminders'] as const;
+/** Every top-level key; a missing `aiReplies` is `bad-count`, not `missing-field`, so it is not in TOP_KEYS. */
+const ALL_TOP_KEYS = [...TOP_KEYS, 'aiReplies'] as const;
 const COUNT_KEYS = ['received', 'repliesSent', 'replied', 'partsSent', 'ignored', 'handed'] as const;
 const COUNTER_KEYS = ['dayKey', ...COUNT_KEYS] as const;
 const REMINDER_KEYS = ['id', 'slot', 'dueAt', 'text', 'language', 'createdAt'] as const;
@@ -172,10 +175,17 @@ export function remindersArb(
     });
 }
 
+/** Gemini replies used in a session: 0..SESSION_AI_LIMIT, often 0 or exactly at the limit. */
+export const aiRepliesArb: fc.Arbitrary<number> = fc.oneof(
+  fc.integer({ min: 0, max: SESSION_AI_LIMIT }),
+  fc.constantFrom(0, SESSION_AI_LIMIT - 1, SESSION_AI_LIMIT),
+);
+
 /**
  * A valid Session_Snapshot at `serverTime`: STOP on or off, 0 to 120 receive
  * times, a Slow_Down_Text time or none, counters for today or another day, and
- * 0 to 5 Reminders (some past due) with unique ids and slots. Always accepted
+ * 0 to 5 Reminders (some past due) with unique ids and slots, and 0 to
+ * SESSION_AI_LIMIT Gemini replies. Always accepted
  * by `parseSnapshot(…, serverTime, …)`.
  */
 export function snapshotArb(serverTime: number): fc.Arbitrary<SessionSnapshot> {
@@ -185,6 +195,7 @@ export function snapshotArb(serverTime: number): fc.Arbitrary<SessionSnapshot> {
     slowDownAt: fc.option(pastTimeArb(serverTime), { nil: null }),
     counters: countersArb(serverTime),
     reminders: remindersArb(serverTime),
+    aiReplies: aiRepliesArb,
   });
 }
 
@@ -270,7 +281,7 @@ function unknownFieldArb(serverTime: number): fc.Arbitrary<SnapshotViolation> {
   const value = fc.jsonValue();
   return fc.oneof(
     fc
-      .record({ s: snapshotArb(serverTime), k: extraKeyArb(TOP_KEYS), v: value })
+      .record({ s: snapshotArb(serverTime), k: extraKeyArb(ALL_TOP_KEYS), v: value })
       .map(({ s, k, v }) => violation('unknown-field', top(s, { [k]: v }))),
     fc
       .record({ s: snapshotArb(serverTime), k: extraKeyArb(COUNTER_KEYS), v: value })

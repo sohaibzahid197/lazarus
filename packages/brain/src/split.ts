@@ -109,7 +109,7 @@ export function applyWordBoundary(text: string, hardCut: number): number {
  * If the whole text fits within the single-part limit, it is returned as a
  * single-element array. Otherwise each part is filled up to
  * `contentBudget = multiLimit - prefixUnits`, where `prefixUnits` is the
- * code-unit cost of the `(1/4) ` part prefix (6 under the 4-part cap). The
+ * code-unit cost of the `(1/3) ` part prefix (6 under the 3-part cap). The
  * returned parts carry no prefix; prefixing is applied separately by
  * `applyPrefixes`.
  *

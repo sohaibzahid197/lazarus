@@ -22,13 +22,20 @@ export const REPLY_LIMIT_NOTE =
 export const NO_REPLIES_LEFT_HINT =
   'No replies left in this session. Press New session to keep testing.';
 
+/** Judge fixes 3.2: added when the server refuses a QUESTION or SCAM at SESSION_AI_LIMIT. */
+export const SESSION_LIMIT_NOTE =
+  'The spirits are tired. Press New session to ask more.';
+
+/** Judge fixes 3.3: added after a STOP outcome. */
+export const OPTED_OUT_NOTE = 'Opted out. Text START to resume.';
+
 /** Requirement 13.10. */
 export const REMINDERS_TAB_NOTE = 'Reminders last only while this tab is open.';
 
 /** Requirement 12.5. */
 export const STOP_BANNER_TEXT = 'STOP is on. Send START to get replies again.';
 
-/** Requirement 19.7 and 19.8: `Replies left: n of 5`. */
+/** Requirement 19.7 and 19.8: `Replies left: n of total`, total is SESSION_AI_LIMIT. */
 export function repliesLeftText(n: number, total: number): string {
   return `Replies left: ${String(n)} of ${String(total)}`;
 }

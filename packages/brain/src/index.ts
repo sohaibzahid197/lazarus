@@ -69,6 +69,8 @@ export {
   stripMarkdown,
 } from './answer.text.js';
 export { parseScam, printScam } from './answer.scam.js';
+export { detectScamSignal } from './answer.scamSignals.js';
+export type { ScamSignal } from './answer.scamSignals.js';
 export { maskPhoneNumbers, redactSecrets } from './answer.redact.js';
 export { buildCacheKey } from './answer.key.js';
 export type { FixedTexts } from './answer.texts.js';
@@ -179,6 +181,11 @@ export {
   KEYWORD_TRAILING_PUNCTUATION,
   STOP_ALIAS_LIST,
   STOP_MARKER,
+  STOP_WORD_ALIASES,
+  STOP_WORD_MAX_WORDS,
+  NON_STOP_KEYWORDS,
+  stopWordRule,
+  wordCore,
   stopAliasAsset,
   stopKeywordCheck,
   trailingPunctuationRegex,

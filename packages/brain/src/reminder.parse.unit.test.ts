@@ -114,3 +114,101 @@ describe('parseReminder: Requirement 14.3 arguments', () => {
     expect(parseReminder(argument)).toEqual({ ok: true, expr, text });
   });
 });
+
+// Judge fixes: Roman Urdu reminder phrasing.
+describe('parseReminder: Roman Urdu judge fixes', () => {
+  const H = 3_600_000;
+  it.each([
+    ['dilao 8pm dawai lo', 'dawai lo'],
+    ['dilana 8pm dawai lo', 'dawai lo'],
+    ['dila 8pm dawai lo', 'dawai lo'],
+    ['karao 8pm dawai lo', 'dawai lo'],
+    ['mujhe 8pm dawai lo', 'dawai lo'],
+    ['mujhe dilao 8pm dawai lo', 'dawai lo'],
+  ])('skips the filler after YAAD in %j', (argument, text) => {
+    expect(parseReminder(argument)).toEqual({
+      ok: true,
+      expr: { kind: 'clock', day: null, period: null, hour: 20, minute: 0 },
+      text,
+    });
+  });
+
+  it('skips at most 2 lead words, so a third is not taken as filler', () => {
+    expect(parseReminder('mujhe dilao karao 8pm x')).toEqual({ ok: false, error: 'no-time' });
+  });
+
+  it.each([['9 baje chai'], ['9 bajay chai'], ['9 BAJAY chai'], ['9 oclock chai']])(
+    'reads %j as the nearest 9 o\'clock',
+    (argument) => {
+      expect(parseReminder(argument)).toEqual({
+        ok: true,
+        expr: { kind: 'nearest', day: null, hour: 9, minute: 0 },
+        text: 'chai',
+      });
+    },
+  );
+
+  it('reads `kal 9:30 baje` as 9:30 and `kal 9.30 baje` as the nearest 9:30', () => {
+    expect(parseReminder('kal 9.30 baje x')).toEqual({
+      ok: true,
+      expr: { kind: 'nearest', day: 'tomorrow', hour: 9, minute: 30 },
+      text: 'x',
+    });
+  });
+
+  it('uses a Day_Period after `baje`: `9 baje raat` is 21:00, `9 baje subah` 9:00', () => {
+    expect(parseReminder('9 baje raat dawai')).toMatchObject({
+      ok: true,
+      expr: { kind: 'clock', period: 'night', hour: 21, minute: 0 },
+      text: 'dawai',
+    });
+    expect(parseReminder('9 bajay subah dawai')).toMatchObject({
+      ok: true,
+      expr: { kind: 'clock', period: 'morning', hour: 9, minute: 0 },
+      text: 'dawai',
+    });
+  });
+
+  it('reads `21 baje` as the 24-hour time', () => {
+    expect(parseReminder('21 baje x')).toEqual({
+      ok: true,
+      expr: { kind: 'clock', day: null, period: null, hour: 21, minute: 0 },
+      text: 'x',
+    });
+  });
+
+  it.each(['parson', 'parso', 'Parson', 'پرسوں'])('reads %j as the day after tomorrow', (word) => {
+    expect(parseReminder(`${word} subah dawai`)).toEqual({
+      ok: true,
+      expr: { kind: 'period', day: 'dayAfter', period: 'morning' },
+      text: 'dawai',
+    });
+  });
+
+  it('resolves `9 baje` to the next 9 o\'clock: 21:00 at 10:00, 9:00 tomorrow at 22:00', () => {
+    const nine = { kind: 'nearest', day: null, hour: 9, minute: 0 } as const;
+    // RECEIVED_AT is 10:00 Pakistan_Time.
+    expect(resolveDueTime(nine, RECEIVED_AT)).toEqual({ ok: true, dueAt: RECEIVED_AT + 11 * H });
+    expect(resolveDueTime(nine, RECEIVED_AT + 12 * H)).toEqual({ ok: true, dueAt: RECEIVED_AT + 23 * H });
+    // 8:00 Pakistan_Time: 9:00 the same morning.
+    expect(resolveDueTime(nine, RECEIVED_AT - 2 * H)).toEqual({ ok: true, dueAt: RECEIVED_AT - H });
+  });
+
+  it('resolves `kal 9 baje` to 9:00 tomorrow and `parson 9 baje` to 9:00 in 2 days', () => {
+    expect(resolveDueTime({ kind: 'nearest', day: 'tomorrow', hour: 9, minute: 0 }, RECEIVED_AT)).toEqual({
+      ok: true,
+      dueAt: RECEIVED_AT - H + 24 * H,
+    });
+    expect(resolveDueTime({ kind: 'nearest', day: 'dayAfter', hour: 9, minute: 0 }, RECEIVED_AT)).toEqual({
+      ok: true,
+      dueAt: RECEIVED_AT - H + 48 * H,
+    });
+  });
+
+  it('resolves `aaj 9 baje` after 21:00 as past', () => {
+    expect(resolveDueTime({ kind: 'nearest', day: 'today', hour: 9, minute: 0 }, RECEIVED_AT + 12 * H)).toEqual({
+      ok: false,
+      error: 'past',
+    });
+  });
+});

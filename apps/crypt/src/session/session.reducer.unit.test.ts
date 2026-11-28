@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SimulatorResponse } from '../protocol/wire.types';
-import { NEW_SESSION_TEXT, REPLY_LIMIT_NOTE } from '../ui/texts';
+import { SESSION_AI_LIMIT } from '../protocol/limits';
+import { NEW_SESSION_TEXT, OPTED_OUT_NOTE, REPLY_LIMIT_NOTE, SESSION_LIMIT_NOTE } from '../ui/texts';
 import { initialSession, phoneState, sendDisabled, sessionReducer } from './session.reducer';
 import type { SessionState } from './session.types';
 
@@ -21,6 +22,7 @@ function reply(over: Partial<SimulatorResponse> = {}): SimulatorResponse {
     deliveryOutcome: null,
     snapshot: { ...base, receiveTimes: [NOW] },
     repliesLeft: 4,
+    sessionLimit: false,
     serverTime: NOW + 500,
     ...over,
   };
@@ -57,6 +59,46 @@ describe('sessionReducer', () => {
     expect(s.drip.map((d) => d.text)).toEqual(['slow', REPLY_LIMIT_NOTE]);
   });
 
+  it('starts and resets with SESSION_AI_LIMIT replies left and no highlight', () => {
+    const start = initialSession(NOW);
+    expect(start.repliesLeft).toBe(SESSION_AI_LIMIT);
+    expect(start.highlightNewSession).toBe(false);
+    const r = sessionReducer({ ...start, repliesLeft: 0, highlightNewSession: true }, { type: 'new-session', nowMs: NOW });
+    expect(r.repliesLeft).toBe(SESSION_AI_LIMIT);
+    expect(r.highlightNewSession).toBe(false);
+  });
+  it('adds only the session-limit note and the highlight on a sessionLimit response', () => {
+    const s = sessionReducer(sent(), {
+      type: 'response', epoch: 0, request: 'message', browserNow: NOW,
+      response: reply({ parts: [], outcome: null, repliesLeft: 0, sessionLimit: true }),
+    });
+    expect(s.drip).toEqual([{ kind: 'note', text: SESSION_LIMIT_NOTE }]);
+    expect(s.repliesLeft).toBe(0);
+    expect(s.highlightNewSession).toBe(true);
+    const next = sessionReducer(s, {
+      type: 'response', epoch: 0, request: 'message', browserNow: NOW,
+      response: reply({ command: 'HELP' }),
+    });
+    expect(next.highlightNewSession).toBe(true);
+    const r = sessionReducer(next, { type: 'new-session', nowMs: NOW });
+    expect(r.highlightNewSession).toBe(false);
+  });
+  it('adds the opted-out note after a STOP outcome, with or without a reply part', () => {
+    const silent = sessionReducer(sent(), {
+      type: 'response', epoch: 0, request: 'message', browserNow: NOW,
+      response: reply({ command: 'STOP', outcome: 'stopped', parts: [] }),
+    });
+    expect(silent.drip).toEqual([{ kind: 'note', text: 'Opted out. Text START to resume.' }]);
+    const confirmed = sessionReducer(sent(), {
+      type: 'response', epoch: 0, request: 'message', browserNow: NOW,
+      response: reply({ command: 'STOP', outcome: 'stopped', parts: [{ text: 'bye', units: 3, limit: 160 }] }),
+    });
+    expect(confirmed.drip.map((d) => [d.kind, d.text])).toEqual([
+      ['part', 'bye'],
+      ['note', OPTED_OUT_NOTE],
+    ]);
+    expect(confirmed.highlightNewSession).toBe(false);
+  });
   it('ignores stale responses and resets on new-session', () => {
     const s = sent();
     const stale = sessionReducer(s, {

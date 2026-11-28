@@ -1,20 +1,22 @@
 // Feature: crypt-ouija-simulator, Property 30: New session restores a clean server view
 import fc from 'fast-check';
-import { checkRate, DEFAULT_SETTINGS, localDayKey, pruneRate, routeCommand, zeroCounters } from '@lazarus/brain';
+import { checkRate, localDayKey, pruneRate, routeCommand, zeroCounters } from '@lazarus/brain';
 import { describe, expect, it } from 'vitest';
 import { emptySnapshot } from '../protocol/emptySnapshot';
+import { SESSION_AI_LIMIT } from '../protocol/limits';
 import { isSimulatorResponse } from '../protocol/response.check';
 import type { SessionSnapshot } from '../protocol/snapshot.types';
 import { aiReplyArb, messageBodyArb } from '../test/arbitraries/request';
 import { snapshotAtArb } from '../test/arbitraries/snapshot';
 import { makeHandler, post } from '../test/handlerHarness';
 import { CRYPT_PBT_OPTIONS } from '../test/pbt';
+import { SIMULATOR_SETTINGS } from './simulatorSettings';
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 3_600_000;
 
 /**
- * Chained requests re-parse each printed snapshot. 20 messages add at most 80 to any day count,
+ * Chained requests re-parse each printed snapshot. 20 messages add at most 60 to any day count,
  * so starting counts at or below 1,000,000 − 100 keep every printed count within the 8.4 cap
  * (same boundary as Property 15).
  */
@@ -22,16 +24,15 @@ const START_COUNT_MAX = 999_900;
 
 /**
  * Keeps only the receive times a real session can hold (8.7): replays them in order through the
- * brain's own Rate_Limiter rule and keeps the accepted ones, then prunes as the brain does after
- * the last record. Such a session has at most 5 times in any 60-minute window, so at most 120 in
- * the 24-hour retention. The shared snapshotArb may hold 120 bunched times, which no session
- * reaches; one more accepted message would print 121 and the next request would get a 400.
+ * brain's own Rate_Limiter rule with SIMULATOR_SETTINGS (judge fix 1.8) and keeps the accepted
+ * ones, then prunes as the brain does after the last record. Such a session never has more than
+ * SIMULATOR_SETTINGS.perNumberLimit times in any rate window.
  */
 function reachableTimes(times: readonly number[]): readonly number[] {
-  const windowMs = DEFAULT_SETTINGS.rateWindowMinutes * MINUTE_MS;
+  const windowMs = SIMULATOR_SETTINGS.rateWindowMinutes * MINUTE_MS;
   const kept: number[] = [];
   for (const t of times) {
-    if (checkRate(kept, t, DEFAULT_SETTINGS.perNumberLimit, windowMs).accepted) kept.push(t);
+    if (checkRate(kept, t, SIMULATOR_SETTINGS.perNumberLimit, windowMs).accepted) kept.push(t);
   }
   const last = kept[kept.length - 1];
   return last === undefined ? kept : pruneRate(kept, last);
@@ -62,6 +63,11 @@ const gapArb: fc.Arbitrary<number> = fc.oneof(
 
 const stepArb = fc.record({ body: messageBodyArb, gap: gapArb });
 
+/** AI_Command (judge fix Glossary): QUESTION, or SCAM with an argument. */
+function isAiCommand(body: string): boolean {
+  const routed = routeCommand(body);
+  return routed.command === 'QUESTION' || (routed.command === 'SCAM' && !routed.argumentMissing);
+}
 /** A Message_Body that the Command_Router routes to a Command other than STOP. */
 const nonStopBodyArb: fc.Arbitrary<string> = messageBodyArb.filter((b) => routeCommand(b).command !== 'STOP');
 
@@ -69,7 +75,7 @@ const BLOCKED_OUTCOMES: readonly string[] = ['rate-limited', 'send-capped', 'ign
 
 describe('New session restores a clean server view', () => {
   /**
-   * **Validates: Requirements 8.5, 19.14**
+   * **Validates: Requirements 8.5, 19.14; judge fixes 1.4, 1.5, 1.7**
    */
   it('Feature: crypt-ouija-simulator, Property 30: New session restores a clean server view', async () => {
     await fc.assert(
@@ -101,6 +107,7 @@ describe('New session restores a clean server view', () => {
             slowDownAt: null,
             counters: zeroCounters(localDayKey(now, 300)),
             reminders: [],
+            aiReplies: 0,
           });
 
           const res = await post(harness.handler, { type: 'message', body: nextBody, snapshot: reset });
@@ -109,7 +116,11 @@ describe('New session restores a clean server view', () => {
           const outcome = res.json.outcome;
           if (outcome === null) throw new Error('message response without an Outcome');
           expect(BLOCKED_OUTCOMES).not.toContain(outcome);
-          expect(res.json.repliesLeft).toBe(DEFAULT_SETTINGS.perNumberLimit - 1);
+          // The new session starts with all its Gemini replies, whatever the old one used.
+          expect(res.json.sessionLimit).toBe(false);
+          const used = isAiCommand(nextBody) && outcome === 'replied' ? 1 : 0;
+          expect(res.json.snapshot.aiReplies).toBe(used);
+          expect(res.json.repliesLeft).toBe(SESSION_AI_LIMIT - used);
         },
       ),
       CRYPT_PBT_OPTIONS,

@@ -2,7 +2,7 @@
 import { FIXED_TEXTS, GATEWAY_TEXTS, REMINDER_TEXTS } from '@lazarus/brain';
 import fc from 'fast-check';
 import { describe, expect, it, vi } from 'vitest';
-import { MAX_REQUEST_BYTES } from '../protocol/limits';
+import { MAX_REQUEST_BYTES, SESSION_AI_LIMIT } from '../protocol/limits';
 import type { SessionSnapshot } from '../protocol/snapshot.types';
 import type { ErrorCode } from '../protocol/wire.types';
 import {
@@ -110,7 +110,9 @@ function throwing(message: string): () => never {
 function validRequest(c: Case): Record<string, unknown> {
   const id = c.goodSnapshot.reminders[0]?.id;
   if (c.deliver && id !== undefined) return { type: 'deliver', reminderId: id, snapshot: c.goodSnapshot };
-  return { type: 'message', body: c.body, snapshot: c.goodSnapshot };
+  // Below the session limit, so a QUESTION or SCAM still reaches the faulting pipeline (judge fix 1.3).
+  const snapshot = { ...c.goodSnapshot, aiReplies: Math.min(c.goodSnapshot.aiReplies, SESSION_AI_LIMIT - 1) };
+  return { type: 'message', body: c.body, snapshot };
 }
 
 /** The fault point actually reached by the request: `decideDelivery` only runs for a deliver. */

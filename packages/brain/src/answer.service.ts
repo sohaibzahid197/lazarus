@@ -13,6 +13,7 @@ import { buildCacheKey } from './answer.key.js';
 import { buildPrompt } from './answer.prompt.js';
 import { redactSecrets } from './answer.redact.js';
 import { parseScam, printScam } from './answer.scam.js';
+import { detectScamSignal } from './answer.scamSignals.js';
 import { hasPromptLeak, joinReply, removeAll, shortenToFit, stripMarkdown } from './answer.text.js';
 import {
   CACHE_TTL_MS,
@@ -200,6 +201,10 @@ async function checkScamUnsafe(
   const norm = normalizeMessage(argument);
   if (norm === '') return texts.promptForScamText;
   const text = firstCodePoints(norm, MAX_QUESTION_CODE_POINTS);
+  // Judge fix: a PIN/OTP/password request, a prize or urgent payment is LIKELY
+  // SCAM with no model call, so it works even when Gemini is down or has no key.
+  const signal = detectScamSignal(text);
+  if (signal !== null) return printScam({ verdict: 'SCAM', reason: texts.scamSignal[signal] }, language);
   const key = buildCacheKey('scam', language, text);
   const cached = readCache(deps, key);
   if (cached !== undefined) return cached;

@@ -68,11 +68,30 @@ describe('Property 6: A non-leading stop does not trigger STOP', () => {
   /**
    * **Validates: Requirements 4.5**
    */
-  it('does not route to STOP when stop appears only after a non-alias first token', () => {
+  it('does not route to STOP when stop appears only after a non-alias first token in a message of more than 5 words', () => {
+    const filler = fc.array(plainLatinWordArb, { minLength: 5, maxLength: 12 }).map((w) => w.join(' '));
     fc.assert(
-      fc.property(plainLatinWordArb, anyText, anyText, (first, before, after) => {
+      fc.property(plainLatinWordArb, filler, anyText, (first, before, after) => {
         return routeCommand(`${first} ${before} stop ${after}`).command !== 'STOP';
       }),
+      { numRuns: 200 },
+    );
+  });
+
+  // Judge fix: "please stop sending me messages" is STOP.
+  it('routes a message of at most 5 words with stop as a whole word to STOP', () => {
+    const word = plainLatinWordArb.filter((w) => !['stop', 'band', 'help', 'scam', 'remind', 'translate', 'start', 'list', 'cancel', 'madad', 'shuru', 'dhoka', 'yaad', 'tarjuma', 'fehrist', 'mansookh'].includes(w.toLowerCase()));
+    fc.assert(
+      fc.property(
+        fc.array(word, { minLength: 0, maxLength: 4 }),
+        fc.nat(),
+        fc.constantFrom('stop', 'STOP', 'Stop', 'stop!', 'stop.', '"stop"', 'stop🙏'),
+        (others, at, stop) => {
+          const words = [...others];
+          words.splice(at % (words.length + 1), 0, stop);
+          return routeCommand(words.join(' ')).command === 'STOP';
+        },
+      ),
       { numRuns: 200 },
     );
   });

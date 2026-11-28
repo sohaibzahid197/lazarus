@@ -2,11 +2,11 @@
  * Fixed_Gateway_Texts: the gateway's own replies in each Language. Pure data.
  *
  * Rules (checked by tests): no text has a newline, `en` and `roman-ur` texts
- * are GSM-7, `ur` texts are Urdu script, every text fits 1 SMS part (the `ur`
- * Help_Text at most 2), and each text uses the keywords ALIAS_TABLE knows in
- * its Language. A LIST or CANCEL keyword (`list`, `fehrist`, `فہرست`, ...)
- * appears only as that keyword. The Help_Text names REMIND as available and
- * keeps TRANSLATE "coming soon". Each usage hint starts with its own keyword,
+ * are GSM-7, `ur` texts are Urdu script, every text fits 1 SMS part, and each
+ * text uses the keywords ALIAS_TABLE knows in its Language. A LIST or CANCEL
+ * keyword (`list`, `fehrist`, `فہرست`, ...) appears only as that keyword. The
+ * Help_Text names REMIND and LIST and does not mention TRANSLATE, which is not
+ * available yet. Each usage hint starts with its own keyword,
  * so the hint and its example both route to that Command.
  */
 import type { Language } from './router.types.js';
@@ -22,7 +22,7 @@ export interface GatewayTexts {
 const EN_TEXTS: GatewayTexts = {
   help:
     'Lazarus: text any question. SCAM <msg> checks a msg. REMIND 8pm <text> sets a reminder, ' +
-    'LIST shows them. STOP ends texts, START resumes. TRANSLATE coming soon.',
+    'LIST shows them. STOP ends texts, START resumes.',
   slowDown: 'You sent many messages. Please wait a little and try again later.',
   welcomeBack: 'Welcome back! You will get replies again. Text any question, or HELP for commands.',
   notAvailable: 'Sorry, this is not ready yet. Text any question, or HELP for commands.',
@@ -36,7 +36,7 @@ const EN_TEXTS: GatewayTexts = {
 const ROMAN_UR_TEXTS: GatewayTexts = {
   help:
     'Lazarus: koi bhi sawal bhejein. DHOKA <paigham> se check. YAAD 8pm <baat> se yaad dahani, ' +
-    'FEHRIST se dekhein. BAND se band, SHURU se dobara. TARJUMA jald.',
+    'FEHRIST se dekhein. BAND se band, SHURU se dobara.',
   slowDown: 'Aap ne bohat paigham bheje hain. Thori dair baad dobara koshish karein.',
   welcomeBack: 'Khush aamdeed! Ab aap ko dobara jawab milenge. Koi bhi sawal bhejein, ya MADAD likhein.',
   notAvailable: 'Maaf kijiye, yeh abhi tayyar nahi. Koi bhi sawal bhejein, ya MADAD likhein.',
@@ -48,9 +48,8 @@ const ROMAN_UR_TEXTS: GatewayTexts = {
 };
 
 const UR_TEXTS: GatewayTexts = {
-  help:
-    'سوال بھیجیں۔ دھوکہ اور پیغام سے جانچ۔ یاد، وقت، بات سے یاد دہانی، فہرست سے دیکھیں۔ ' +
-    'بند سے بند، شروع سے پھر۔ ترجمہ جلد۔',
+  // At most 70 UTF-16 code units, so it fits one UCS-2 SMS.
+  help: 'سوال بھیجیں۔ دھوکہ پیغام سے جانچ۔ یاد وقت بات۔ فہرست دیکھیں۔ بند، شروع',
   slowDown: 'آپ نے بہت پیغام بھیجے ہیں۔ کچھ دیر بعد دوبارہ کوشش کریں۔',
   welcomeBack: 'خوش آمدید! اب آپ کو دوبارہ جواب ملیں گے۔ مدد لکھ کر فہرست دیکھیں۔',
   notAvailable: 'معاف کیجیے، یہ ابھی تیار نہیں۔ کوئی سوال بھیجیں یا مدد لکھیں۔',

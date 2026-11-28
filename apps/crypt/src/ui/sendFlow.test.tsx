@@ -10,7 +10,7 @@ import type { SessionSnapshot } from '../protocol/snapshot.types';
 import type { SimulatorRequest, SimulatorResponse } from '../protocol/wire.types';
 import { DRIP_INTERVAL_MS } from '../session/useOuijaSession';
 import { OuijaSimulator } from './OuijaSimulator';
-import { STATE_LABELS, STOP_BANNER_TEXT } from './texts';
+import { OPTED_OUT_NOTE, STATE_LABELS, STOP_BANNER_TEXT } from './texts';
 
 const T0 = 1_767_225_600_000;
 const PARTS = ['(1/3) first part', '(2/3) second part', '(3/3) third part'] as const;
@@ -55,6 +55,7 @@ function helpReply(texts: readonly string[], serverTime: number): SimulatorRespo
     deliveryOutcome: null,
     snapshot: emptySnapshot(serverTime),
     repliesLeft: 4,
+    sessionLimit: false,
     serverTime,
   };
 }
@@ -71,6 +72,7 @@ function stopReply(serverTime: number): SimulatorResponse {
     deliveryOutcome: null,
     snapshot,
     repliesLeft: 4,
+    sessionLimit: false,
     serverTime,
   };
 }
@@ -199,7 +201,7 @@ describe('Ouija_Simulator send flow', () => {
     // Done: ALIVE again, Send enabled with the waiting text, Replies_Left updated (11.5, 6.4).
     expect(stateLabel()).toBe(STATE_LABELS.ALIVE);
     expect(sendButton().disabled).toBe(false);
-    expect(document.querySelector('.replies-left__count')?.textContent).toBe('Replies left: 4 of 5');
+    expect(document.querySelector('.replies-left__count')?.textContent).toBe('Replies left: 4 of 10');
 
     // Newest bubble scrolled into view for each added part (2.5).
     expect(scrollSpy.mock.calls.length - scrollsBefore).toBeGreaterThanOrEqual(3);
@@ -232,7 +234,7 @@ describe('Ouija_Simulator send flow', () => {
     expect(incomingTexts()).toEqual([]);
     expect(document.querySelectorAll('.bubble__badge')).toHaveLength(0);
     const notes = document.querySelectorAll('[data-bubble-kind="note"] .bubble__text');
-    expect(Array.from(notes).map((el) => el.textContent)).toEqual(['No reply.']);
+    expect(Array.from(notes).map((el) => el.textContent)).toEqual([OPTED_OUT_NOTE]);
     expect(screen.getByText(STOP_BANNER_TEXT)).toBeTruthy();
     expect(stateLabel()).toBe(STATE_LABELS.SLEEPING);
   });

@@ -31,11 +31,16 @@ function printReminder(r: Reminder): SnapshotReminder {
 }
 
 /**
- * Prints the Session_Snapshot of `number` from `state`. Throws on an
+ * Prints the Session_Snapshot of `number` from `state`, with the session's
+ * Gemini reply count `aiReplies` (not part of the Gateway_State). Throws on an
  * `unreadable` Reminder_Store or a Reminder with a non-null `handedAt`;
  * neither is reachable in the simulator, and the handler turns a throw into 500.
  */
-export function printSnapshot(state: GatewayState, number: CanonicalNumber): SessionSnapshot {
+export function printSnapshot(
+  state: GatewayState,
+  number: CanonicalNumber,
+  aiReplies: number,
+): SessionSnapshot {
   if (state.reminders.status !== 'ok') throw new Error('reminder store unreadable');
   return {
     stopped: state.stopList.has(number),
@@ -43,5 +48,6 @@ export function printSnapshot(state: GatewayState, number: CanonicalNumber): Ses
     slowDownAt: state.slowDown.get(number) ?? null,
     counters: printCounters(state.counters),
     reminders: state.reminders.reminders.map(printReminder),
+    aiReplies,
   };
 }

@@ -1,5 +1,5 @@
 'use client';
-// Root of the Ouija_Simulator (Requirements 2.1–2.3, 3.3, 3.11, 3.12, 6.1–6.3, 19.2).
+// Root of the Ouija_Simulator (Requirements 2.1, 2.2, judge fixes 3.4, 3.3, 3.11, 3.12, 6.1–6.3, 19.2).
 // The session (requests, drip, reminders, epoch) lives in useOuijaSession.
 // This component holds the Phone_Mock local state: compose text, T9State,
 // Input_Mode and the length message, plus the 1,000 ms Multi_Tap_Timeout timer.
@@ -9,7 +9,7 @@ import type { Bubble } from '../session/session.types';
 import { useOuijaSession } from '../session/useOuijaSession';
 import type { T9Key } from '../t9/keymap';
 import { INITIAL_T9_STATE, MULTI_TAP_TIMEOUT_MS, pendingOf, type T9State } from '../t9/t9.step';
-import { clearLast, isMessageBody, switchInputMode, truncateCompose } from './compose';
+import { clearLast, isMessageBody, switchInputMode } from './compose';
 import type { InputMode } from './ComposeField';
 import { Examples } from './ExampleList';
 import { flushPending, nextLengthWarning, pressKey } from './keypadInput';
@@ -145,16 +145,14 @@ export function OuijaSimulator() {
     update(() => INITIAL_COMPOSE);
   }, [newSession, timer, update]);
 
+  // An example sends at once (judge fixes 3.4); the Compose_Field keeps its draft.
+  const examplesDisabled = sendDisabled(state, true);
   const onExample = useCallback(
     (text: string) => {
-      timer.stop();
-      update((c) => {
-        const next = truncateCompose(text);
-        // Discard any Pending_Character (Requirement 2.3).
-        return withText(c, next, { ...c.t9, group: null }, next.length < text.length);
-      });
+      if (examplesDisabled || !isMessageBody(text)) return;
+      send(text);
     },
-    [timer, update],
+    [examplesDisabled, send],
   );
 
   const pending = compose.inputMode === 'keypad' ? (pendingOf(compose.t9) ?? '') : '';
@@ -168,6 +166,7 @@ export function OuijaSimulator() {
         stopped={state.snapshot.stopped}
         repliesLeft={state.repliesLeft}
         activeReminders={state.snapshot.reminders.length}
+        highlightNewSession={state.highlightNewSession}
         pulseKey={lastPartId(state.bubbles)}
         inputMode={compose.inputMode}
         text={compose.text}
@@ -182,7 +181,7 @@ export function OuijaSimulator() {
         onSend={onSend}
         onNewSession={onNewSession}
       />
-      <Examples setCompose={onExample} />
+      <Examples onExample={onExample} disabled={examplesDisabled} />
     </main>
   );
 }

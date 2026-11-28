@@ -82,7 +82,7 @@ describe('Answer_Service stores the Reply_Text in the Answer_Cache', () => {
 
   it('checkScam stores the returned reply under the scam key', async () => {
     const h = makeHarness([{ text: 'SCAM: Real offices never ask for your PIN by SMS.' }]);
-    const argument = 'You WON a prize! Send your PIN to claim it.';
+    const argument = 'Your parcel is held. Click this link to release it.';
     const reply = await checkScam(h.deps, argument, 'en');
     expect(reply.trim()).not.toBe('');
     expectStored(h, expectedKey('scam', 'en', argument), reply);
