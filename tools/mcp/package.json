@@ -1,0 +1,15 @@
+{
+  "name": "@lazarus/mcp",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Local MCP server that lets Kiro try SMS inputs against the Lazarus brain.",
+  "scripts": {
+    "start": "node --import ../../packages/brain/scripts/ts-resolve.mjs server.ts",
+    "test": "node --import ../../packages/brain/scripts/ts-resolve.mjs --test server.test.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "3.25.76"
+  }
+}

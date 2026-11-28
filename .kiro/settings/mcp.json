@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "lazarus-brain": {
+      "command": "node",
+      "args": ["--import", "./packages/brain/scripts/ts-resolve.mjs", "./tools/mcp/server.ts"],
+      "disabled": false,
+      "autoApprove": ["route_command", "split_sms", "parse_reminder", "scam_signal"]
+    }
+  }
+}

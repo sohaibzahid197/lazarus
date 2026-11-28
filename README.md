@@ -71,13 +71,14 @@ npm install
 cp .env.example .env      # put your GEMINI_API_KEY in .env (never commit it)
 ```
 
-**Tests**
+**Tests** (run each line from the repo root)
 
 ```sh
 npm test                  # brain + crypt (Vitest)
 cd apps/crypt && npm run build && npx playwright test     # browser tests
 cd apps/necromancer && npx jest                           # gateway JS
 cd apps/necromancer/android && ./gradlew testDebugUnitTest # Kotlin
+cd tools/mcp && npm install && npm test                  # MCP server
 ```
 
 **Web app (simulator)**
@@ -113,6 +114,7 @@ Lazarus was built spec-first in Kiro. Everything is in [`.kiro/`](.kiro):
 - **4 steering files** ([product](.kiro/steering/product.md), [tech](.kiro/steering/tech.md), [design](.kiro/steering/design.md), [sms-rules](.kiro/steering/sms-rules.md)) so every spec followed the same SMS rules and tone.
 - **4 hooks**: run brain tests on save, warn on API keys or phone numbers in any saved file, keep HELP texts and this commands table in sync, and write a journal entry when a spec completes.
 - **2 custom agents**: [android-native](.kiro/agents/android-native.md) (Kotlin, SMS APIs, HyperOS quirks) and [ghost-ux](.kiro/agents/ghost-ux.md) (accessibility and design review).
+- **MCP server** ([tools/mcp](tools/mcp/server.ts), registered in [.kiro/settings/mcp.json](.kiro/settings/mcp.json)): exposes the real brain as tools (`route_command`, `split_sms`, `parse_reminder`, `scam_signal`), so Kiro can try SMS inputs while writing specs, with no AI calls and no keys. Its first probe of 10 Roman Urdu messages found 3 gaps, recorded in the journal.
 - **Vibe coding vs specs.** The first React Native Android shell was vibe-coded to get a running app fast. Everything with rules that must not break (SMS part counting, STOP, reminders, scam verdicts, privacy) was spec-driven, because each requirement became a property test. Specs 4 to 6 ran in Kiro's orchestrator mode with parallel sub-agents.
 - **What the property tests caught**, recorded in [docs/kiro-journal.md](docs/kiro-journal.md): 140 emoji in a reminder would need 4 SMS parts (the limit changed to 140 UTF-16 units); Android ends a whole database upgrade on any statement starting with "ROL", which broke a savepoint; and axe found keypad labels missing from the keys' accessible names.
 
@@ -127,6 +129,7 @@ Every suite passes three runs in a row:
 | crypt (Playwright, incl. axe accessibility) | 20 |
 | Necromancer (Jest) | 344 |
 | Necromancer (Kotlin JVM) | 115 |
+| MCP server (end-to-end over stdio) | 2 |
 
 ## License
 

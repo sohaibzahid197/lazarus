@@ -67,3 +67,9 @@ Short notes on how Kiro was used. This becomes the Kiro write-up and blog.
 - Source guard (1.3): the simulator's settings come from named constants, so the guard was not weakened.
 - Flaky property tests got explicit timeouts, and the debug keystore is no longer tracked.
 - Final checks, each suite 3 runs in a row: brain 1366 tests, crypt 369 Vitest + 20 Playwright, Necromancer Jest 344, Kotlin JVM 115, all passing; lint and typecheck clean.
+## MCP: lazarus-brain server (2026-11-28)
+- Added a local stdio MCP server in `tools/mcp` and registered it for Kiro in `.kiro/settings/mcp.json`. It exposes the real brain functions as tools: `route_command`, `split_sms`, `parse_reminder` and `scam_signal`. It calls no AI and needs no key, so it is free and safe to use while writing specs.
+- An end-to-end test starts the server and calls every tool through a real MCP client (`cd tools/mcp && npm test`).
+- First probe, 10 Roman Urdu messages as real users might send them (received 2026-11-28 15:00 PKT):
+  - Worked (7): "yaad dilao kal subah 9 dawai" (tomorrow 09:00), "yaad 10 minute baad chai" (15:10), "yaad dilao shaam 6 baje dukaan" (18:00), "band karo" (STOP), "dukaan kab band hoti hai" (a question, not STOP), "dhoka aap ka inaam nikla hai pin bhejein" (SCAM), "madad chahiye" (HELP).
+  - Gaps found (3): "mujhe yaad dilana 8pm namaz" is routed as a QUESTION because "mujhe" comes before the command word; "yaad karao parson doctor" has no hour, so it fails with no-time; "mujhe msg mat bhejo" is not an opt-out. These go into the next spec instead of being patched by hand.
