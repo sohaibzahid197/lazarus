@@ -10,32 +10,32 @@ function isKeyChar(ch: string): boolean {
   const upper = c >= 65 && c <= 90;
   const lower = c >= 97 && c <= 122;
   const digit = c >= 48 && c <= 57;
-  return upper || lower || digit || ch === '_' || ch === '-';
+  return upper || lower || digit || ch === '.' || ch === '_' || ch === '-';
 }
 
 function referenceAccepts(raw: string): boolean {
   const t = raw.trim();
-  if (t.length < 30 || t.length > 64) return false;
+  if (t.length < 30 || t.length > 128) return false;
   for (let i = 0; i < t.length; i += 1) {
     if (!isKeyChar(t.charAt(i))) return false;
   }
   return true;
 }
 
-const KEY_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-'.split('');
+const KEY_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-'.split('');
 const keyCharArb = fc.constantFrom(...KEY_CHARS);
 
 /** Whitespace that JS `trim()` removes, including non-ASCII spaces. */
 const WHITESPACE = [' ', '\t', '\n', '\r', '\v', '\f', '\u00a0', '\u2003', '\u3000', '\ufeff'];
 const padArb = fc.string({ unit: fc.constantFrom(...WHITESPACE), maxLength: 4 });
 
-/** Key-character strings with lengths at and around the 30 and 64 limits. */
+/** Key-character strings with lengths at and around the 30 and 128 limits. */
 const nearLimitArb = fc
-  .constantFrom(0, 1, 28, 29, 30, 31, 63, 64, 65, 66)
+  .constantFrom(0, 1, 28, 29, 30, 31, 127, 128, 129, 130)
   .chain((n) => fc.string({ unit: keyCharArb, minLength: n, maxLength: n }));
 
 /** Characters outside the allowed set, including look-alikes and inner spaces. */
-const BAD_CHARS = [' ', '.', '+', '/', '=', '!', '@', '\u00e9', '\u0627', '\u2010', '\t', '\u00a0'];
+const BAD_CHARS = [' ', '+', '/', '=', '!', '@', '\u00e9', '\u0627', '\u2010', '\t', '\u00a0'];
 
 /** A valid key with one character replaced by a disallowed character. */
 const badCharKeyArb = fc
@@ -52,7 +52,7 @@ const inputArb = fc
 
 describe('validateApiKey rule', () => {
   /** **Validates: Requirements 16.3** */
-  it('Req 16.3: accepts exactly when the trimmed value is 30 to 64 of A-Z a-z 0-9 _ -, and returns the trimmed key', () => {
+  it('Req 16.3: accepts exactly when the trimmed value is 30 to 128 of A-Z a-z 0-9 . _ -, and returns the trimmed key', () => {
     fc.assert(
       fc.property(inputArb, (raw) => {
         const result = validateApiKey(raw);

@@ -76,7 +76,7 @@ describe('gateway arbitraries', () => {
   });
 
   it('API keys match the validator pattern', () => {
-    for (const k of fc.sample(apiKey, SAMPLE)) expect(k).toMatch(/^[A-Za-z0-9_-]{30,64}$/);
+    for (const k of fc.sample(apiKey, SAMPLE)) expect(k).toMatch(/^[A-Za-z0-9._-]{30,128}$/);
   });
 
   it('STOP alias bodies route to STOP', () => {

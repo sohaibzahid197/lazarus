@@ -133,7 +133,7 @@ Optional marking: test sub-tasks marked `*` may be skipped for a faster MVP. Tes
     - **Validates: Requirements 4.4, 4.5, 4.10**
 
   - [x] 5.5 Create `gateway.key.ts`
-    - `validateApiKey` (trim, `/^[A-Za-z0-9_-]{30,64}$/`), `maskApiKey` (`••••` + last 4), `API_KEY_INVALID_MESSAGE` (fixed text that never echoes the input)
+    - `validateApiKey` (trim, `/^[A-Za-z0-9._-]{30,128}$/`), `maskApiKey` (`••••` + last 4), `API_KEY_INVALID_MESSAGE` (fixed text that never echoes the input)
     - _Requirements: 16.3, 16.4, 16.12_
 
   - [x] 5.6 Write property test for the Masked_Key invariant

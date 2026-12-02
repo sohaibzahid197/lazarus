@@ -2,13 +2,13 @@
 
 export type KeyCheck = { readonly ok: true; readonly key: string } | { readonly ok: false };
 
-const API_KEY_PATTERN = /^[A-Za-z0-9_-]{30,64}$/;
+const API_KEY_PATTERN = /^[A-Za-z0-9._-]{30,128}$/;
 const MASK_PREFIX = '••••';
 const VISIBLE_TAIL = 4;
 
 /** Fixed rejection text. It never includes the entered value (Requirement 16.4). */
 export const API_KEY_INVALID_MESSAGE =
-  'This is not a valid Gemini API key. A key is 30 to 64 letters, digits, hyphens or underscores.';
+  'This is not a valid Gemini API key. A key is 30 to 128 letters, digits, dots, hyphens or underscores.';
 
 /** Trims the pasted value and accepts it only if it matches the key rule (Requirement 16.3). */
 export function validateApiKey(raw: string): KeyCheck {

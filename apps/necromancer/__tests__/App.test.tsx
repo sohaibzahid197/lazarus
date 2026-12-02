@@ -14,8 +14,8 @@ import { HEALTHY_DEVICE, createMockPorts, type MockPorts } from './support/mockP
 
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 
-const MAIN_TITLE = 'Necromancer';
-const PERMISSION_TITLE = 'Necromancer needs your permission';
+const MAIN_TITLE = 'Lazarus';
+const PERMISSION_TITLE = 'Lazarus needs your permission';
 const SETUP_TITLE = 'Set up this phone';
 
 let mounted: Renderer[] = [];

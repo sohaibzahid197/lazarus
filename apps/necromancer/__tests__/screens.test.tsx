@@ -244,7 +244,7 @@ describe('PermissionScreen', () => {
       '1. Open App info.',
       '2. Tap the menu (three dots) at the top right.',
       '3. Tap "Allow restricted settings".',
-      '4. Come back to Necromancer.',
+      '4. Come back to Lazarus.',
     ]);
     expect(RESTRICTED_STEPS).toHaveLength(4);
     await press(r, 'Open App info');

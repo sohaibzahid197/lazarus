@@ -610,7 +610,7 @@ export type AllowlistAdd =
 export function addToAllowlist(list: ReadonlySet<CanonicalNumber>, input: string, defaultCountryCode: string): AllowlistAdd;
 
 export type KeyCheck = { readonly ok: true; readonly key: string } | { readonly ok: false };
-export function validateApiKey(raw: string): KeyCheck;       // trim, /^[A-Za-z0-9_-]{30,64}$/
+export function validateApiKey(raw: string): KeyCheck;       // trim, /^[A-Za-z0-9._-]{30,128}$/
 export function maskApiKey(key: string): string;             // '••••' + key.slice(-4)
 export const API_KEY_INVALID_MESSAGE: string; // fixed text, never echoes input (Requirement 16.4)
 ```
@@ -1128,7 +1128,7 @@ Reflection on redundancy: the per-rule normalizer criteria (2.1–2.5, 2.11, 2.1
 
 ### Property 32: API key validator rule
 
-*For any* string `v`, `validateApiKey(v)` accepts exactly when `v.trim()` matches `^[A-Za-z0-9_-]{30,64}$`, and an accepted result's key equals `v.trim()`.
+*For any* string `v`, `validateApiKey(v)` accepts exactly when `v.trim()` matches `^[A-Za-z0-9._-]{30,128}$`, and an accepted result's key equals `v.trim()`.
 
 **Validates: Requirements 16.3**
 

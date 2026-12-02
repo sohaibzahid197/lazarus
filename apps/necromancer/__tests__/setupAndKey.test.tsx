@@ -34,7 +34,7 @@ import { HEALTHY_DEVICE, MOCK_KEY, createMockPorts, type MockPorts } from './sup
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 
 const SETUP_TITLE = 'Set up this phone';
-const MAIN_TITLE = 'Necromancer';
+const MAIN_TITLE = 'Lazarus';
 const KEY_INPUT_LABEL = 'Gemini API key';
 // Valid for the Api_Key_Validator but not shaped like a real Gemini key (source guard).
 const NEW_KEY = 'TestNewKey_abcdefghijklmnopqrstuvwxyz-WXYZ';

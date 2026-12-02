@@ -75,7 +75,7 @@ class WatchdogReceiver : BroadcastReceiver() {
     /** Distinct from [GatewayNotification.NOTIFICATION_ID] (1001). */
     const val NOTIFICATION_ID = 1003
     const val TITLE = "Lazarus gateway is not running"
-    const val TEXT = "Open Necromancer and check the Setup screen."
+    const val TEXT = "Open Lazarus and check the Setup screen."
     private const val REQ_CONTENT = 1003
     private const val REQ_WATCHDOG = 2002
     private const val TAG = "Lazarus"

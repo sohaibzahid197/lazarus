@@ -41,7 +41,7 @@ export const SETUP_STEP_TITLES: Readonly<Record<SetupStepId, string>> = {
   'ai-key': 'Save your Gemini API key',
   autostart: 'Turn on Autostart',
   battery: 'Set battery to "No restrictions"',
-  recents: 'Lock Necromancer in recent apps',
+  recents: 'Lock Lazarus in recent apps',
 };
 
 export const RESTRICTED_SETTINGS_EXPLANATION =
@@ -69,7 +69,7 @@ export const SETUP_EXPLANATIONS: Readonly<Record<SetupStepId, string>> = {
 export const RESTRICTED_SETTINGS_INSTRUCTIONS: readonly string[] = RESTRICTED_STEPS;
 export const AUTOSTART_INSTRUCTIONS: readonly string[] = [
   'In App info, tap Autostart and turn it on.',
-  'Or open the Security app, tap App manager, tap Necromancer, then turn on Autostart.',
+  'Or open the Security app, tap App manager, tap Lazarus, then turn on Autostart.',
 ];
 export const BATTERY_INSTRUCTIONS: readonly string[] = [
   'In App info, tap Battery saver.',
@@ -77,7 +77,7 @@ export const BATTERY_INSTRUCTIONS: readonly string[] = [
 ];
 export const RECENTS_INSTRUCTIONS: readonly string[] = [
   'Open recent apps.',
-  'Long-press Necromancer.',
+  'Long-press Lazarus.',
   'Tap the lock icon.',
 ];
 

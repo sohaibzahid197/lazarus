@@ -17,9 +17,9 @@ describe('validateApiKey boundaries (Requirements 16.3, 18.10)', () => {
     }
   });
 
-  it('rejects trimmed values of 29 and 65 characters', () => {
+  it('rejects trimmed values of 29 and 129 characters', () => {
     expect(validateApiKey(keyOf(29))).toEqual({ ok: false });
-    expect(validateApiKey(keyOf(65))).toEqual({ ok: false });
+    expect(validateApiKey(keyOf(129))).toEqual({ ok: false });
   });
 
   it('rejects an empty value and a whitespace-only value', () => {
@@ -27,7 +27,7 @@ describe('validateApiKey boundaries (Requirements 16.3, 18.10)', () => {
     expect(validateApiKey(' \t\n  ')).toEqual({ ok: false });
   });
 
-  it('rejects a value containing a character outside A-Z, a-z, 0-9, - and _', () => {
+  it('rejects a value containing a character outside A-Z, a-z, 0-9, ., - and _', () => {
     expect(validateApiKey(`${keyOf(34)}!`)).toEqual({ ok: false });
     expect(validateApiKey(`${keyOf(15)}!${keyOf(15)}`)).toEqual({ ok: false });
   });
@@ -37,8 +37,8 @@ describe('validateApiKey boundaries (Requirements 16.3, 18.10)', () => {
     expect(validateApiKey(`   ${key}   `)).toEqual({ ok: true, key });
   });
 
-  it('counts length after trimming, so padding does not push 64 over the limit', () => {
-    const key = keyOf(64);
+  it('counts length after trimming, so padding does not push 128 over the limit', () => {
+    const key = keyOf(128);
     expect(validateApiKey(`  ${key}  `)).toEqual({ ok: true, key });
   });
 });
@@ -56,7 +56,7 @@ describe('validateApiKey boundaries (Requirements 16.3, 18.10)', () => {
 describe('API_KEY_INVALID_MESSAGE does not echo the input (Requirement 16.4)', () => {
   const rejected = [
     keyOf(29),
-    keyOf(65),
+    keyOf(129),
     ' \t ',
     `${keyOf(34)}!`,
     'Kq-short',
@@ -72,7 +72,7 @@ describe('API_KEY_INVALID_MESSAGE does not echo the input (Requirement 16.4)', (
   it('(b) shares no character with rejected inputs built from characters absent from it', () => {
     const absent = ['X', 'Q', 'Z', 'W', '7', '9', '!', '_', '-'];
     for (const ch of absent) expect(API_KEY_INVALID_MESSAGE).not.toContain(ch);
-    const inputs = ['XQZ7!', 'X'.repeat(29), 'QZ79_-W'.repeat(10), `${'XQZW79'.repeat(6)}!`];
+    const inputs = ['XQZ7!', 'X'.repeat(29), 'QZ79_-W'.repeat(19), `${'XQZW79'.repeat(22)}!`];
     for (const input of inputs) {
       expect(validateApiKey(input).ok).toBe(false);
       for (const ch of input) expect(API_KEY_INVALID_MESSAGE).not.toContain(ch);
@@ -82,7 +82,7 @@ describe('API_KEY_INVALID_MESSAGE does not echo the input (Requirement 16.4)', (
   it('(c) is one fixed string that does not depend on the input', () => {
     expect(typeof API_KEY_INVALID_MESSAGE).toBe('string');
     expect(API_KEY_INVALID_MESSAGE).toBe(
-      'This is not a valid Gemini API key. A key is 30 to 64 letters, digits, hyphens or underscores.',
+      'This is not a valid Gemini API key. A key is 30 to 128 letters, digits, dots, hyphens or underscores.',
     );
   });
 });
@@ -90,5 +90,12 @@ describe('API_KEY_INVALID_MESSAGE does not echo the input (Requirement 16.4)', (
 describe('maskApiKey', () => {
   it('shows •••• plus the last 4 characters', () => {
     expect(maskApiKey('key-1234567890_abcdefghijklmnop')).toBe('••••mnop');
+  });
+});
+
+describe('newer AQ. key format', () => {
+  it('accepts a key that starts with AQ. and contains a dot', () => {
+    const key = `AQ.${'Ab8_x-'.repeat(8)}`;
+    expect(validateApiKey(key)).toEqual({ ok: true, key });
   });
 });

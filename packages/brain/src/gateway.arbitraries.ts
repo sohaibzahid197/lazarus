@@ -337,13 +337,13 @@ export function sendReport(partCount?: number): fc.Arbitrary<SendReport> {
 // API keys
 // ---------------------------------------------------------------------------
 
-const KEY_CHARS = [...LETTERS, ...DIGITS, '_', '-'];
+const KEY_CHARS = [...LETTERS, ...DIGITS, '.', '_', '-'];
 
-/** A valid Gemini_Api_Key: matches /^[A-Za-z0-9_-]{30,64}$/. */
+/** A valid Gemini_Api_Key: matches /^[A-Za-z0-9._-]{30,128}$/. */
 export const apiKey: fc.Arbitrary<string> = fc.string({
   unit: fc.constantFrom(...KEY_CHARS),
   minLength: 30,
-  maxLength: 64,
+  maxLength: 128,
 });
 
 // ---------------------------------------------------------------------------

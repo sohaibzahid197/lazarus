@@ -61,7 +61,7 @@ export const RESTRICTED_STEPS: readonly string[] = [
   'Open App info.',
   'Tap the menu (three dots) at the top right.',
   'Tap "Allow restricted settings".',
-  'Come back to Necromancer.',
+  'Come back to Lazarus.',
 ];
 
 export const RESTRICTED_INTRO =
@@ -261,7 +261,7 @@ export function PermissionScreen({ ports, onDone, permissions, now = Date.now }:
   return (
     <ScrollView style={styles.root} contentContainerStyle={styles.content}>
       <Text accessibilityRole="header" style={styles.title}>
-        Necromancer needs your permission
+        Lazarus needs your permission
       </Text>
       {required.map((id) => (
         <PermissionCard key={id} id={id} status={statuses[id]} />

@@ -436,7 +436,7 @@ export function MainScreen({
   return (
     <ScrollView style={styles.root} contentContainerStyle={styles.content}>
       <Text accessibilityRole="header" style={styles.title}>
-        Necromancer
+        Lazarus
       </Text>
       <Heartbeat heartbeat={heartbeat} inboundPulse={snap.inboundPulse} />
       {reason !== null ? (
