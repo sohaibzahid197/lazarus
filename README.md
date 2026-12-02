@@ -1,3 +1,5 @@
+<img src="docs/media/lazarus-icon.png" alt="Lazarus icon: an old button phone with a halo and an SMS bubble" width="120" align="right">
+
 # Lazarus
 
 **Raise the dead. Reach the unreached.**
